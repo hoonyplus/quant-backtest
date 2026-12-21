@@ -15,3 +15,6 @@ data/*.json
 .DS_Store
 .idea/
 .vscode/
+results/r2_cache/
+results/r3_cache/
+results/r3_wf_cache/
