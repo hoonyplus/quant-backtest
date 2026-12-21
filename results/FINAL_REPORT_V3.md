@@ -349,6 +349,32 @@ Muse 합의 종료 규칙: R9가 마지막 탐색 라운드, 교체 조건은 �
 
 ---
 
+## 7.10 R12 — 순수 검증 2: placebo 스크린·유동성/용량·최신 목표비중 (`scripts/37_v3_r12.py`, `38_v3_r12b.py`)
+
+- **Placebo 스크린(고정 시드 1,000~1,069, 70회)**: 매 분기 CAPclean_top100에서 vol 상위20·ML 하위30과 **같은 개수를 무작위로** 제외하고
+  나머지(틸트·해석·상한 30%·REG_G·비용)는 FINAL과 동일하게 실행.
+  - placebo OOS Sharpe 평균 0.464 (SD 0.081, 범위 0.206~0.609) vs **FINAL_cap30 0.620 → 백분위 100%** (70회 모두 상회).
+  - OOS CAGR 백분위 95.7% (placebo 평균 9.36% vs FINAL 13.59%), OOS MDD 백분위 1.4%(낙폭이 70회 중 거의 가장 작음).
+  - 전체 기간 Sharpe 백분위 100%, CAGR 97.1%, MDD 0% (placebo 중앙값 -50.6% vs FINAL -41.3%).
+  - placebo 중 OOS 합격선 통과 비율 15.7%, 전체 합격선 통과 비율 5.7%.
+  - **해석 주의**: placebo 대비 우위는 "무작위 제외가 아니라 스크린 선택이 성과에 기여"라는 증거로,
+    **초과알파의 통계적 유의성(§7.9 NW t=1.43)과는 별개**다.
+- **유동성/용량(2016~2026 분기 43회, 리밸런스 거래금액(보유 드리프트 반영) 기준)**:
+  | 포트폴리오 규모 | 분기 총 거래금액 / ADV (중앙값, p95) | 단일 최대 거래 / ADV (중앙값, 최대) | 최대 포지션 / ADV (중앙값) |
+  |---|---:|---:|---:|
+  | 1억 원 | 0.001%, 0.002% | 0.000%, 0.000% | 0.000% |
+  | 10억 원 | 0.009%, 0.019% | 0.001%, 0.003% | 0.001% |
+  | 100억 원 | 0.091%, 0.188% | 0.009%, 0.028% | 0.013% |
+  | 1,000억 원(참고, 직전 스크립트) | — | — | 13.4% (p95 24.1%, 최대 28.2%) |
+  - → 100억 원 이하에서는 거래가 ADV의 0.03% 이하여서 **슬리피지 0.1% 가정이 보수적**으로 충분하다.
+    단일종목 30% 상한 때문에 1,000억 원 규모부터는 최대 포지션이 일평균 거래대금의 13~28%에 달해 가정이 무너진다.
+- **최신 목표비중(2026-09-30 신호, e=1.0, 50종목 상한30%)**: KB금융 8.32%, 신한지주 7.92%, LG에너지솔루션 6.23%, 현대차 5.94%,
+  하나금융지주 5.58%, 셀트리온 4.85%, 우리금융지주 3.35%, 한화에어로스페이스 3.24%, 삼성화재 3.14%, 기아 3.10% … (`results/v3_r12_target_weights_2026-09-30.csv`).
+  다음 리밸런스: 2026년 12월 마지막 거래일 종가 신호 → 다음 거래일 시가 실행(현재 데이터는 2026-12-21까지; KRX 12월 말 휴장 일정 확인 후)
+  + 매월 말일 REG_G 노출 확인.
+
+---
+
 ## 8. 한계 (정직한 기록)
 
 1. **선택 편향(가장 중요)**: R1~R7에서 2016~2026 OOS 성적을 보며 변형을 좁혀 왔다. 따라서 OOS는 엄밀한 의미의 진짜
@@ -396,6 +422,7 @@ Muse 합의 종료 규칙: R9가 마지막 탐색 라운드, 교체 조건은 �
 | R9 | 예(마지막 탐색) | cap25/35, 월간 리밸런스, tailclf(Logistic 하위20% 확률), z4(idio_vol) 틸트 | 5 |
 | R10 | 예(R9 교체 조건 검증) | FINAL_tailclf_cap30 스트레스 3 + 부트스트랩·회귀 | 3 |
 | R11 | 아니오(순수 검증, 교체 없음) | 비용 분해, 시작월 민감도, 롤링36, NW 통계, Deflated Sharpe(N=67), 재현성 | 진단 6 |
+| R12 | 아니오(순수 검증, 교체 없음) | placebo 70회(고정 시드), 유동성/용량(1·10·100·1,000억), 최신 목표비중·일정 | 진단 3 |
 
 - 모든 변형은 시도 시점에서 기록했고, OOS 기준 선택이었다는 점을 명시한다. 데이터 스누핑을 막기 위해 매 라운드
   Muse와 "다음 라운드 행렬"을 사전 확정해 그 안에서만 평가했다.
@@ -408,7 +435,7 @@ Muse 합의 종료 규칙: R9가 마지막 탐색 라운드, 교체 조건은 �
 - 코드: `scripts/v3_lib.py`, `scripts/22_fetch_splits.py`, `scripts/20_v3_diag.py`, `scripts/21_v3_proxy_diag.py`,
   `scripts/23_v3_r1.py`, `scripts/25_v3_ml_ic.py`, `scripts/26_v3_r2.py`, `scripts/27_v3_ml_ic_ext.py`,
   `scripts/28_v3_r3.py`, `scripts/29_v3_r4.py`, `scripts/30_v3_r5.py`, `scripts/31_v3_r6.py`, `scripts/32_v3_r7.py`,
-  `scripts/33_v3_r8.py`, `scripts/34_v3_r9.py`, `scripts/35_v3_r10.py`, `scripts/36_v3_r11.py`
+  `scripts/33_v3_r8.py`, `scripts/34_v3_r9.py`, `scripts/35_v3_r10.py`, `scripts/36_v3_r11.py`, `scripts/37_v3_r12.py`, `scripts/38_v3_r12b.py`
 - 사전등록 문서: `results/v3_r1_preregistration.md` ~ `v3_r5_preregistration.md`
 - 결과 CSV:
   - 진단: `v3_diag_factor_ic*.csv`, `v3_diag_factor_spread.csv`, `v3_proxy_diag.csv`, `v3_capclean_audit.csv`
@@ -424,6 +451,8 @@ Muse 합의 종료 규칙: R9가 마지막 탐색 라운드, 교체 조건은 �
   - R9/R10: `v3_r9_preregistration.md`, `v3_r9_table.csv`, `v3_r9_verdict.csv`, `v3_r9_tailclf_ic.csv`, `v3_r9_tailclf_predictions.csv`,
     `v3_r10_table.csv`, `v3_r10_verdict.csv`, `v3_r10_bootstrap.csv`, `v3_r10_regression.csv`, `v3_r10_yearly.csv`
   - R11 검증: `v3_r11_nav.csv`, `v3_r11_cost_breakdown.csv`, `v3_r11_start_sensitivity.csv`, `v3_r11_rolling36.csv`, `v3_r11_summary.csv`
+  - R12 검증: `v3_r12_placebo.csv`, `v3_r12_placebo_summary.csv`, `v3_r12_liquidity.csv`, `v3_r12_liquidity_summary.csv`,
+    `v3_r12_target_weights_2026-09-30.csv`
 - 데이터: `data/macro/*.csv`(Yahoo 일별), `data/splits_yahoo.json`(Yahoo split 이벤트). parquet 패널은 저장소 제외(v1과 동일).
 - 실행 로그: `logs/v3_*.log`, `logs/fetch_splits.log`
 - 재현 순서(로컬 parquet 존재 가정):
@@ -444,4 +473,6 @@ python3 scripts/33_v3_r8.py              # R8 (cap30 스트레스·부트스트�
 python3 scripts/34_v3_r9.py              # R9 (cap 이웃·월간·tailclf·z4)
 python3 scripts/35_v3_r10.py             # R10 (tailclf 스트레스·부트스트랩)
 python3 scripts/36_v3_r11.py             # R11 (비용·시작월·롤링·NW·DSR·재현성 검증)
+python3 scripts/37_v3_r12.py 70          # R12 (placebo 70회·용량·목표비중)
+python3 scripts/38_v3_r12b.py 40 70      # R12b (placebo 시드 추가·거래금액 기준 용량)
 ```
