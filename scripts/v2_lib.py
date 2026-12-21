@@ -50,7 +50,7 @@ def calendar(close):
     return signal_dates, exec_dates
 
 
-def build_features(p):
+def build_features(p, rank_limit=200):
     close, vol, ret, trad, mcap = p["close"], p["volume"], p["ret"], p["tradable"], p["mcap"]
     f = {}
     f["sma200"] = close.rolling(200, min_periods=200).mean()
@@ -58,7 +58,9 @@ def build_features(p):
     f["r252_21"] = close.shift(21) / close.shift(252) - 1
     f["r126_21"] = close.shift(21) / close.shift(126) - 1
     f["r756_21"] = close.shift(21) / close.shift(756) - 1
+    f["vol40"] = ret.rolling(40, min_periods=30).std()
     f["vol60"] = ret.rolling(60, min_periods=40).std()
+    f["vol90"] = ret.rolling(90, min_periods=60).std()
     f["vol252"] = ret.rolling(252, min_periods=120).std()
     f["turnover20"] = (close * vol).rolling(20, min_periods=10).mean()
     f["nobs"] = close.notna().cumsum()
@@ -66,8 +68,9 @@ def build_features(p):
     universe_mask = (f["nobs"] >= 250) & (f["turnover20"] >= 3e9) & trad
     rank_mcap = mcap.where(universe_mask).rank(axis=1, ascending=False)
     f["universe_mask"] = universe_mask
-    f["in_universe"] = (rank_mcap <= 200) & universe_mask
     f["rank_mcap"] = rank_mcap
+    f["rank_limit"] = rank_limit
+    f["in_universe"] = (rank_mcap <= rank_limit) & universe_mask
 
     # 지수(레짐) 피처: KOSPI200
     k2 = p["idx_k200"]["close"]
@@ -129,8 +132,12 @@ def attach_mcap(f, mcap):
 
 
 def regime_exposure(f, signal_dates, exec_dates, target_vol=0.15, floor=0.30,
-                    gate_cap=0.50, max_step=0.20, min_change=0.05):
-    """레짐/변동성 타겟팅 노출 e (월간). sd 종가까지 지수 데이터만 사용."""
+                    gate_cap=0.50, max_step=0.20, min_change=0.05, r252_thr=0.0,
+                    gate_mode="both", light=None):
+    """레짐/변동성 타겟팅 노출 e (월간). sd 종가까지 지수 데이터만 사용.
+    gate_mode: 'both' = (지수<200일선) and (12m<r252_thr); 'sma' = 지수<200일선만; 'mom' = 12m<r252_thr만.
+    light: None이면 C형(vol target), 값(예 0.5)을 주면 추세게이트형(e=light when gate else 1.0).
+    """
     k2 = f["idx_close"]
     sma = f["idx_sma200"]
     rv = f["idx_rv60"]
@@ -140,24 +147,35 @@ def regime_exposure(f, signal_dates, exec_dates, target_vol=0.15, floor=0.30,
     for sd, ed in zip(signal_dates, exec_dates):
         if ed < pd.Timestamp(BT_START):
             continue
-        vol = rv.get(sd, np.nan)
-        if not np.isfinite(vol) or vol <= 0:
-            e_raw = 1.0
-        else:
-            e_raw = float(np.clip(target_vol / vol, floor, 1.0))
         c = k2.get(sd, np.nan)
         s = sma.get(sd, np.nan)
         r12 = r252.get(sd, np.nan)
-        gate = bool(np.isfinite(c) and np.isfinite(s) and np.isfinite(r12) and (c < s) and (r12 < 0))
-        if gate:
-            e_raw = min(e_raw, gate_cap)
-        if prev_e is None:
-            e = e_raw
+        below = bool(np.isfinite(c) and np.isfinite(s) and (c < s))
+        neg = bool(np.isfinite(r12) and (r12 < r252_thr))
+        if gate_mode == "sma":
+            gate = below
+        elif gate_mode == "mom":
+            gate = neg
         else:
-            delta = float(np.clip(e_raw - prev_e, -max_step, max_step))
-            e = float(np.clip(prev_e + delta, floor, 1.0))
-            if abs(e - prev_e) < min_change:
-                e = prev_e
+            gate = below and neg
+        vol = rv.get(sd, np.nan)
+        if light is not None:
+            e = float(light) if gate else 1.0
+            e_raw = e
+        else:
+            if not np.isfinite(vol) or vol <= 0:
+                e_raw = 1.0
+            else:
+                e_raw = float(np.clip(target_vol / vol, floor, 1.0))
+            if gate:
+                e_raw = min(e_raw, gate_cap)
+            if prev_e is None:
+                e = e_raw
+            else:
+                delta = float(np.clip(e_raw - prev_e, -max_step, max_step))
+                e = float(np.clip(prev_e + delta, floor, 1.0))
+                if abs(e - prev_e) < min_change:
+                    e = prev_e
         rows.append({"signal_date": sd, "exec_date": ed, "vol60_idx": vol, "gate": gate, "e": e})
         prev_e = e
     df = pd.DataFrame(rows).set_index("exec_date")

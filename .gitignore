@@ -16,3 +16,5 @@ data/*.json
 .idea/
 .vscode/
 results/r2_cache/
+results/r3_cache/
+results/r3_wf_cache/

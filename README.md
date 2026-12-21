@@ -5,6 +5,25 @@
 
 ---
 
+## 0. v2 개선 요약 (2026-12-21, Muse 협업 · 자세한 내용은 `results/FINAL_REPORT_V2.md`)
+
+1차 백테스트 이후 `muse.ai`와 3라운드 디스커션으로 사전 등록 실험을 진행했다. (비용 후, 2010-01-04~2026-12-21, 동일 기간·동일 비용)
+
+| 전략 | CAGR | Sharpe | MDD | 연회전율 | 비고 |
+|---|---:|---:|---:|---:|---|
+| 1차 최고: 12-1 모멘텀 | 4.9% | 0.31 | -68.2% | 3.78 | 1차 |
+| 1차: 조합 동일가중(5신호) | 0.9% | 0.15 | -63.8% | 3.88 | 1차 |
+| **R3 후보 C1: D_M_p10_IV+REG_G** | **8.44%** | **0.554** | **-43.0%** | 2.72 | 3팩터 z + Top30/60 히스테리시스, 월간, 1/vol60 가중, 추세게이트 |
+| **R3 후보 C2: D_M_p05_IV_cap80+REG_G** | **8.04%** | **0.527** | **-44.0%** | **1.71** | 부분조정 0.5, 보유 상한 80, 실전형(실지불 0.82%p/년) |
+| 벤치: KOSPI200 (비용 0) | 8.12% | 0.451 | -51.0% | — | |
+
+- **R1**: 시총가중 코어(A)는 KOSPI200 대비 -6.5%p로 판정선 실패(추정 시총 왜곡) → 시총가중 계열 폐기. EW 멀티팩터 D(6.43%/0.401)가 1차를 크게 개선.
+- **R2**: D 격자 12개(주기×부분조정×EW/IV) 최고 D_M_p10_IV 9.16%/0.552/-54.6%. 변동성 역가중(IV) 우세, 월간>분기. 대조군으로 3팩터 기여 확인(팩터없음 3.84%, 모멘텀단독 6.10%). 추세게이트 REG_G가 MDD를 -54.6%→-43.0%로 개선.
+- **R3**: 후보 2개 강건성 검증 — 이웃 파라미터 절벽 없음(CAGR 7.1~9.0%), 실행지연+슬리피지 0.3%에서도 기준 충족, 유니버스 150/250 유지. 다만 블록 부트스트랩 초과 알파 비유의(P(alpha>0)=0.39, OOS 0.16), WF OOS 미충족(고정 C1 OOS 8.3% vs KOSPI200 11.7%).
+- **판단**: "KOSPI200을 이기는 알파"가 아니라 **하락·횡보장 방어형 팩터 포트폴리오**. 실전 후보는 C2(파라미터 고정, WF 재선택 안 함). 실계좌 투입 전 KRX 데이터(상장폐지·시점별 시총·과거 재무·배당) 확보가 다음 단계.
+
+---
+
 ## 1. 결론 요약 (자세한 내용은 `results/FINAL_REPORT.md`)
 
 - **비용 후 시장(KOSPI200)을 이긴 신호는 하나도 없었다.**
@@ -53,6 +72,13 @@ work/quant-backtest/
 │   ├── 09_make_tables.py      마크다운 결과표(results/table_*.md)
 │   ├── 10_extra_tables.py     가치 신호 동일기간 비교·하위기간 표
 │   └── validate_vbt.py        자체 엔진 vs vectorbt 교차검증
+│   ├── engine_v2.py           v2 엔진(밴드·부분조정·노출·상한 옵션; 미사용 시 engine.py와 동일)
+│   ├── v2_lib.py              v2 피처·유니버스·레짐·실행 라이브러리
+│   ├── 12_r1_experiments.py   R1 사전등록 행렬(A 시총코어·B 틸트·C 레짐·D 멀티팩터)
+│   ├── 13_r2_experiments.py   R2 D 격자 12·대조군·레짐·WF
+│   ├── 14_r3_robustness.py    R3 후보 강건성(이웃·스트레스·부트스트랩)
+│   ├── 15_r3_universe.py      R3 유니버스 150/250 민감도
+│   └── 16_r3_wf_regime.py     R3 WF 24후보(D 격자×REG_G)
 ├── data/                      패널·신호 목표비중·메타(parquet/csv)
 ├── cache/prices/              일봉 CSV 캐시(종목 824 + 지수 3)
 ├── cache/prices_pre/          워밍업 2008~2009 CSV 캐시
@@ -83,6 +109,12 @@ python3 scripts/08_sensitivity.py
 python3 scripts/09_make_tables.py
 python3 scripts/10_extra_tables.py
 python3 scripts/validate_vbt.py                # vectorbt 교차검증(부분 패널)
+# v2 개선 실험 (상세: results/FINAL_REPORT_V2.md)
+python3 scripts/12_r1_experiments.py
+python3 scripts/13_r2_experiments.py
+python3 scripts/14_r3_robustness.py
+python3 scripts/15_r3_universe.py
+python3 scripts/16_r3_wf_regime.py
 ```
 
 - 06·07은 몇 초, 다운로드(02)가 가장 오래 걸린다(824종목×1.1초/2~3워커, 총 약 10~15분).
