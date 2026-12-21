@@ -1,0 +1,8 @@
+strategy,pass_OOS,pass_full,dSharpe_oos_vs_cap30
+FINAL_cap30,True,True,0.0
+FINAL_cap25,True,True,0.005420233494020432
+FINAL_cap35,True,True,0.0031510457738591624
+FINAL_monthly_cap30,False,False,-0.10376353673448158
+FINAL_tailclf_cap30,True,True,0.04782228604962491
+FINAL_cap30_z4,True,True,0.016786281318737606
+FINAL_cap20,True,True,-0.010664199067983215

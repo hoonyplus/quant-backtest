@@ -1,0 +1,8 @@
+strategy,pass_OOS,pass_full
+FINAL_tailclf_cap30,True,True
+FINAL_tailclf_cap30_delay1_slip03,True,False
+FINAL_tailclf_cap30_slip03,True,True
+FINAL_tailclf_cap30_slip2x,True,True
+FINAL_cap30,True,True
+FINAL_cap20,True,True
+TILT05_volScreen20,True,True
