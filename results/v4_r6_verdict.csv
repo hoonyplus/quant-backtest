@@ -1,0 +1,11 @@
+strategy,oos_sharpe,meets_0.662,pass_2016_2024_vs_bench,pass_full_line,pass_oos_line
+FINAL_cap30_fix,0.6419505699811697,False,True,True,True
+T_ON_cap30_fix,0.6508373888371101,False,True,True,True
+ONweight0.5,0.6469763077747707,False,True,True,True
+ONweight2.0,0.6518951961713808,False,True,True,True
+GateDepth0.4,0.6481196430521357,False,True,True,True
+GateDepth0.6,0.6355250323945603,False,True,True,True
+GateDepth0.7,0.63073072650596,False,True,True,True
+CleanTop80,0.5697048957551031,False,True,False,False
+CleanTop120,0.6448599798254081,False,True,True,True
+,0.5321859680062666,False,True,False,False

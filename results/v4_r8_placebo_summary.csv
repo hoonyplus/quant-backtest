@@ -1,0 +1,2 @@
+n_seeds,placebo_oos_sharpe_mean,placebo_oos_sharpe_sd,placebo_oos_sharpe_min,placebo_oos_sharpe_max,pctile_final_oos_sharpe,placebo_oos_cagr_mean,pctile_final_oos_cagr,placebo_full_sharpe_mean,pctile_final_full_sharpe,placebo_oos_mdd_mean,pctile_final_oos_mdd
+40,0.4675542323019636,0.06643545566758521,0.32493765937560065,0.6078166007121524,100.0,0.09290505674369767,97.5,0.35474705571865855,100.0,-0.38111299664452014,100.0

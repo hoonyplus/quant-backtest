@@ -239,26 +239,34 @@ def simulate(weights, open_raw, open_ff, close, tradable, cost,
 
 
 def _cap_weights(w: pd.Series, cap: float) -> pd.Series:
-    """단일 종목 상한: 초과분을 비상한 종목에 비례 재분배(반복)."""
+    """단일 종목 상한: 초과분을 비상한 종목에 비례 재분배(반복).
+
+    v4 R5 버그 수정: 이전 구현은 `capped`가 전부 False에서 시작해 첫 반복의
+    `w[capped]`가 빈 Series → excess=0 → 즉시 break(루프 무력화)하고,
+    clip 후 재정규화만 해 실효 상한이 cap보다 커졌다(예: cap 0.30 → 최대 0.399).
+    이제는 상한 초과 종목을 찾아 cap으로 고정하고 초과분을 나머지에 비례 재분배하는
+    반복을 수렴할 때까지 수행, 최종 비중 합=1, 모든 비중 ≤ cap을 보장한다.
+    """
     w = w[w > 0].astype(float)
     if len(w) == 0:
         return w
-    capped = pd.Series(False, index=w.index)
-    for _ in range(50):
-        excess = (w[capped] - cap).clip(lower=0)
-        if excess.sum() <= 1e-12:
+    w = w / w.sum()
+    if len(w) * cap < 1.0:  # 이론적으로 불가한 cap이면 균등배분
+        return pd.Series(1.0 / len(w), index=w.index)
+    for _ in range(100):
+        over = w > cap + 1e-12
+        if not over.any():
             break
-        w[capped] = cap
-        free = ~capped
-        if free.sum() == 0:
+        excess = float((w[over] - cap).sum())
+        w[over] = cap
+        free = ~over
+        if not free.any():
             break
-        free_sum = w[free].sum()
+        free_sum = float(w[free].sum())
         if free_sum <= 0:
             break
-        w[free] = w[free] + excess.sum() * w[free] / free_sum
-        capped = w >= cap - 1e-12
-    w = w.clip(upper=cap)
-    return w / w.sum()
+        w[free] = w[free] + excess * w[free] / free_sum
+    return w
 
 
 def metrics(nav: pd.Series):

@@ -1,0 +1,8 @@
+strategy,oos_sharpe,meets_0.662,pass_2016_2024_vs_bench,pass_full_line,pass_oos_line
+FINAL_cap30_fix,0.6419505699811692,False,True,True,True
+T_ON_cap30_fix,0.65083738883711,False,True,True,True
+BullTilt07,0.637329988539351,False,True,True,True
+ConvexTilt,0.659960457197374,False,True,True,True
+T_ON_GateDepth04,0.65548652405287,False,True,True,True
+T_ON_CleanTop120,0.6486888768749463,False,True,True,True
+,0.5321859680062666,False,True,False,False

@@ -1,0 +1,10 @@
+strategy,pass_OOS,pass_full,pass_2016_2024_vs_bench,oos_sharpe_ge_0.55
+T_ON,True,True,True,True
+T_ON_w63,True,True,True,True
+T_ON_w189,True,True,True,True
+T_ON_w252,True,True,True,True
+T_ON_lam4,True,True,True,True
+T_ON_lam6,True,True,True,True
+T_ON_cap20,True,True,True,True
+T_ON_cap25,True,True,True,True
+T_ON_cap35,True,True,True,True
