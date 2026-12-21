@@ -23,6 +23,8 @@ Muse(`muse.ai`)와 라운드마다 결과를 공유·토론해 다음 라운드 
      (두 종목 제외 시 OOS CAGR 4.79%로 추락, 두 종목의 연간 기여가 전체의 40~50%). 상한 30%로 쏠림을 줄였지만 여전히
      초대형주 비중이 크고, 부트스트랩 OOS 초과알파 +0.98%/년(95% CI -3.21~+5.50, P(alpha>0)=0.65)로 여전히 CI가 0을 포함한다.
    - R1~R7에서 OOS를 보며 변형을 좁혀온 **선택 편향**과, 성과가 2025~2026 극단기(반도체 쏠림)에 집중된 구간 의존성이 남는다.
+     다중검정 보정 결과(R11): 고유 변형 67개 기준 OOS Deflated Sharpe 0.944(95% 미달), Newey-West 월간 알파 t값 1.43(p≈0.15).
+     Sharpe 개선은 보정에 가깝게 버티지만, 초과알파의 유의성은 없다.
 3. **실전 투입 전에는 페이퍼 트레이딩과 KRX 데이터 확보가 필요하다.** 데이터(상장폐지·시점별 시총·과거 재무·배당)가
    여전히 부족(생존편향, mcap = 수정종가 × 현재 주식수 추정, 배당 미반영)하다. 페이퍼 트레이딩은 `FINAL`(cap30)과 대조군
    `volScreen20`(그리고 보수적 대안 `cap20`)을 병행 운용해 **선택 편향 없는 전진 검증**을 쌓는 것을 제안한다
@@ -330,6 +332,23 @@ Muse 합의 종료 규칙: R9가 마지막 탐색 라운드, 교체 조건은 �
 
 ---
 
+## 7.9 R11 — 최종 후보 순수 검증(후보 교체·탐색 없음; `scripts/36_v3_r11.py`)
+
+| 검증 | 결과 |
+|---|---|
+| 비용 분해(연환산/평균NAV) | 수수료 0.034% + 거래세 0.275% + 슬리피지 0.228% = **0.537%p/년** (거래세가 51%) |
+| OOS 시작월 민감도(2016-01~12 12개) | 12개 모두 합격. CAGR 13.6~14.9%, Sharpe 0.620~0.649, MDD -31.6% (벤치 11.7~12.2%, 0.527~0.546, -40.9%) |
+| 롤링 36개월 (OOS 창 97개) | 전략 Sharpe 중앙값 0.504, Sharpe>벤치 비율 **63.9%**, 36개월 초과수익>0 비율 **48.5%** (전체 기간 169창: 43.2% / 28.4%) |
+| 월 초과수익 t값 (OOS) | +0.98%/년, **t=0.39** (유의하지 않음) |
+| Newey-West(lag 3) 회귀 (OOS) | beta 0.875, 알파 +2.84%/년, **t=1.43** (p≈0.15); 전체: beta 0.872, 알파 +1.26%/년, t=0.89 |
+| **Deflated Sharpe Ratio** (R1~R9 고유 변형 N=67, 변형 간 OOS Sharpe SD 0.082, 기대최대 SR0 0.196) | OOS **DSR = 0.944** (z=1.59) — 다중검정 보정 후에도 95%에 근접하지만 **95% 미달**; 전체 0.895 |
+| 재현성 | 캐시 없이 가중·NAV 재계산 → 일치(최대 차 7×10^-7, 4,177거래일) |
+
+→ Sharpe 관점(OOS 0.620 vs 벤치 0.532, 변형 67개 보정 후에도 DSR 0.944)과 초과알파 관점(t=1.43)이 갈린다.
+후보가 "위험조정 개선"은 다중검정 보정에 가깝게 버티지만, **초과알파(종목선택 능력)의 통계적 유의성은 없다**는 점이 일관된 결론이다.
+
+---
+
 ## 8. 한계 (정직한 기록)
 
 1. **선택 편향(가장 중요)**: R1~R7에서 2016~2026 OOS 성적을 보며 변형을 좁혀 왔다. 따라서 OOS는 엄밀한 의미의 진짜
@@ -376,6 +395,7 @@ Muse 합의 종료 규칙: R9가 마지막 탐색 라운드, 교체 조건은 �
 | R8 | 예(R7 확정 규칙) | FINAL_cap30 스트레스 3 + 부트스트랩·회귀 | 3 |
 | R9 | 예(마지막 탐색) | cap25/35, 월간 리밸런스, tailclf(Logistic 하위20% 확률), z4(idio_vol) 틸트 | 5 |
 | R10 | 예(R9 교체 조건 검증) | FINAL_tailclf_cap30 스트레스 3 + 부트스트랩·회귀 | 3 |
+| R11 | 아니오(순수 검증, 교체 없음) | 비용 분해, 시작월 민감도, 롤링36, NW 통계, Deflated Sharpe(N=67), 재현성 | 진단 6 |
 
 - 모든 변형은 시도 시점에서 기록했고, OOS 기준 선택이었다는 점을 명시한다. 데이터 스누핑을 막기 위해 매 라운드
   Muse와 "다음 라운드 행렬"을 사전 확정해 그 안에서만 평가했다.
@@ -388,7 +408,7 @@ Muse 합의 종료 규칙: R9가 마지막 탐색 라운드, 교체 조건은 �
 - 코드: `scripts/v3_lib.py`, `scripts/22_fetch_splits.py`, `scripts/20_v3_diag.py`, `scripts/21_v3_proxy_diag.py`,
   `scripts/23_v3_r1.py`, `scripts/25_v3_ml_ic.py`, `scripts/26_v3_r2.py`, `scripts/27_v3_ml_ic_ext.py`,
   `scripts/28_v3_r3.py`, `scripts/29_v3_r4.py`, `scripts/30_v3_r5.py`, `scripts/31_v3_r6.py`, `scripts/32_v3_r7.py`,
-  `scripts/33_v3_r8.py`, `scripts/34_v3_r9.py`, `scripts/35_v3_r10.py`
+  `scripts/33_v3_r8.py`, `scripts/34_v3_r9.py`, `scripts/35_v3_r10.py`, `scripts/36_v3_r11.py`
 - 사전등록 문서: `results/v3_r1_preregistration.md` ~ `v3_r5_preregistration.md`
 - 결과 CSV:
   - 진단: `v3_diag_factor_ic*.csv`, `v3_diag_factor_spread.csv`, `v3_proxy_diag.csv`, `v3_capclean_audit.csv`
@@ -403,6 +423,7 @@ Muse 합의 종료 규칙: R9가 마지막 탐색 라운드, 교체 조건은 �
     `v3_r8_bootstrap.csv`, `v3_r8_regression.csv`, `v3_r8_yearly.csv`
   - R9/R10: `v3_r9_preregistration.md`, `v3_r9_table.csv`, `v3_r9_verdict.csv`, `v3_r9_tailclf_ic.csv`, `v3_r9_tailclf_predictions.csv`,
     `v3_r10_table.csv`, `v3_r10_verdict.csv`, `v3_r10_bootstrap.csv`, `v3_r10_regression.csv`, `v3_r10_yearly.csv`
+  - R11 검증: `v3_r11_nav.csv`, `v3_r11_cost_breakdown.csv`, `v3_r11_start_sensitivity.csv`, `v3_r11_rolling36.csv`, `v3_r11_summary.csv`
 - 데이터: `data/macro/*.csv`(Yahoo 일별), `data/splits_yahoo.json`(Yahoo split 이벤트). parquet 패널은 저장소 제외(v1과 동일).
 - 실행 로그: `logs/v3_*.log`, `logs/fetch_splits.log`
 - 재현 순서(로컬 parquet 존재 가정):
@@ -422,4 +443,5 @@ python3 scripts/32_v3_r7.py              # R7 (쏠림·상한·이웃)
 python3 scripts/33_v3_r8.py              # R8 (cap30 스트레스·부트스트랩·회귀)
 python3 scripts/34_v3_r9.py              # R9 (cap 이웃·월간·tailclf·z4)
 python3 scripts/35_v3_r10.py             # R10 (tailclf 스트레스·부트스트랩)
+python3 scripts/36_v3_r11.py             # R11 (비용·시작월·롤링·NW·DSR·재현성 검증)
 ```
