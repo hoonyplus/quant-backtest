@@ -1,0 +1,11 @@
+,0
+window,2019-01-02~2021-12-30
+n_stocks,44
+engine_total_return,0.7405981076251047
+vbt_total_return,0.7323624221094531
+engine_mdd,-0.430454818985195
+vbt_mdd,-0.4311192928283559
+daily_return_corr,0.9997577924430543
+mean_abs_daily_diff,0.0002687065930107508
+engine_nav_start,100370464.60487756
+vbt_nav_start,100000000.0

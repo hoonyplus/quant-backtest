@@ -1,0 +1,17 @@
+# 대용량 원시 데이터·캐시·로그·환경 파일 제외
+cache/
+logs/
+__pycache__/
+*.pyc
+.env
+.venv/
+venv/
+
+# 패널/신호 parquet 및 원본 JSON(수십 MB) 제외
+data/*.parquet
+data/*.json
+
+# OS/에디터
+.DS_Store
+.idea/
+.vscode/
