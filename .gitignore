@@ -30,3 +30,11 @@ results/v3_r4_pred_semi.csv
 # v3: 분할 이벤트 캐시는 재현에 필요하므로 예외 포함
 data/splits_yahoo.json
 !data/splits_yahoo.json
+
+# v4: 대용량 중간 산출물·신규 데이터 캐시(재생성 가능)
+data/naver_investor/
+results/v4_investor_feats_signal.parquet
+results/v4_r6_ml_predictions.csv
+results/v4_*_nav_*.csv
+results/v4_*_nav.csv
+!data/naver_industry.json

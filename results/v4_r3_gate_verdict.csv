@@ -1,0 +1,3 @@
+strategy,pass_OOS,pass_full,pass_2016_2024_vs_bench
+BASE_FINAL_cap30,True,True,True
+BreadthGate,True,True,False
