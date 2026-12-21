@@ -15,3 +15,4 @@ data/*.json
 .DS_Store
 .idea/
 .vscode/
+results/r2_cache/
