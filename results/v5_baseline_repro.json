@@ -1,0 +1,17 @@
+{
+  "cagr_full": 0.08879928722450714,
+  "sharpe_full": 0.5259750268967684,
+  "mdd_full": -0.38168877902221665,
+  "oos_cagr": 0.14028433675621033,
+  "oos_sharpe": 0.6419505699811695,
+  "oos_mdd": -0.28748534081773447,
+  "expected": {
+    "cagr_full": 0.0888,
+    "sharpe_full": 0.526,
+    "mdd_full": -0.3817,
+    "oos_cagr": 0.1403,
+    "oos_sharpe": 0.642,
+    "oos_mdd": -0.2875
+  },
+  "saved_nav_max_abs_diff": 2.384185791015625e-07
+}
