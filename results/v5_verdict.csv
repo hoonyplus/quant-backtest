@@ -1,8 +1,8 @@
 strategy,is_baseline,pass_OOS,pass_full,pass_2016_2024_vs_bench,oos_sharpe_gain,rule1_sharpe_plus002,rule1_oos_cagr_ge,rule1_oos_mdd_ok,r2_1624_ge,r2_stress_ok,r2_boot_p_ge_base,r2_holdout_plus002,hold_sharpe_gain,PROMOTE
 FINAL_cap30_fix,True,,,,,,,,,,,,,
-V5_Q_tilt,,False,False,False,-0.004590699361053163,False,False,False,False,False,False,False,-0.012463771865073414,False
-V5_Q_screen20,,False,False,True,0.008018767041935715,False,True,False,True,False,True,False,0.005876401233233408,False
-V5_G_tilt,,False,False,False,-0.03898864247769529,False,False,False,False,False,False,False,-0.051950154971460716,False
-V5_V_tilt,,False,False,True,0.0100179836277966,False,False,False,True,False,False,False,0.01521590715944987,False
-V5_D_excl180,,False,False,False,-0.2536113955006747,False,False,False,False,False,False,False,-0.34125262714446297,False
-V5_D_pen180,,False,False,False,-0.045485979233469975,False,False,False,False,False,False,False,-0.060469672805506636,False
+V5_Q_tilt,,False,False,False,-0.0037415007227005193,False,False,False,False,False,False,False,-0.011443893786054593,False
+V5_Q_screen20,,False,False,True,0.007770955929026768,False,True,False,True,False,True,False,0.004543411260370722,False
+V5_G_tilt,,False,False,False,-0.038125552341515045,False,False,False,False,False,False,False,-0.051098008666589534,False
+V5_V_tilt,,False,False,True,0.009300448600744304,False,False,False,True,False,False,False,0.013855586724934255,False
+V5_D_excl180,,False,False,False,-0.2536113955006739,False,False,False,False,False,False,False,-0.34125262714446297,False
+V5_D_pen180,,False,False,False,-0.045485979233470974,False,False,False,False,False,False,False,-0.06046967280550786,False

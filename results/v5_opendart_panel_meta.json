@@ -23,8 +23,8 @@
     "11014"
   ],
   "fs_div_used": {
-    "CFS": 27474,
-    "OFS": 4443
+    "CFS": 27450,
+    "OFS": 4467
   },
   "fin_api_calls_logged": 180,
   "discl_api_pages_logged": 957,
@@ -86,32 +86,32 @@
     {
       "sd": "2026-03-31",
       "n_bs": 818,
-      "n_roe": 813,
+      "n_roe": 815,
       "n_opm": 790,
-      "n_ep": 819,
+      "n_ep": 820,
       "n_bp": 821,
       "n_revyoy": 792,
-      "n_opyoy": 660,
+      "n_opyoy": 659,
       "n_codes": 821,
       "n_dil_180": 219,
       "n_dil_365": 301,
       "n_risk_180": 14,
-      "cov_roe_pct": 99.02557856272838
+      "cov_roe_pct": 99.2691839220463
     },
     {
       "sd": "2026-06-30",
       "n_bs": 817,
-      "n_roe": 812,
+      "n_roe": 813,
       "n_opm": 784,
-      "n_ep": 816,
+      "n_ep": 817,
       "n_bp": 821,
       "n_revyoy": 790,
-      "n_opyoy": 654,
+      "n_opyoy": 653,
       "n_codes": 821,
       "n_dil_180": 180,
       "n_dil_365": 294,
       "n_risk_180": 13,
-      "cov_roe_pct": 98.90377588306943
+      "cov_roe_pct": 99.02557856272838
     },
     {
       "sd": "2026-09-30",
@@ -121,7 +121,7 @@
       "n_ep": 817,
       "n_bp": 821,
       "n_revyoy": 792,
-      "n_opyoy": 669,
+      "n_opyoy": 672,
       "n_codes": 821,
       "n_dil_180": 128,
       "n_dil_365": 284,

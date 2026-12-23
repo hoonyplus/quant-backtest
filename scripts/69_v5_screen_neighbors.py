@@ -67,6 +67,8 @@ def main():
         nav, r, m = run(W, nm)
         navs[nm] = nav
         rows.append(r)
+        if nm.startswith("V_screen"):
+            nav.to_csv(RES / f"v5_nav_{nm}.csv", header=["nav"])  # v5.1: 짝지은 부트스트랩(70번) 재사용용
     tab = pd.DataFrame(rows)
     tab.to_csv(RES / "v5_r2_screen_neighbors.csv", index=False)
 

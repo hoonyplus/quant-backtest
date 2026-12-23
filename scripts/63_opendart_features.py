@@ -10,7 +10,8 @@ PIT 규칙:
   eff_dt < sd 인 보고서만 사용(접수 당일 사용 금지 — 보수적).
 - TTM처럼 여러 보고서를 합칠 때는 사용한 보고서들의 eff_dt 최댓값.
 - 공시 이벤트: rcept_dt < sd 이고 sd - window < rcept_dt 인 것만.
-- fs_div: 연결(CFS) 우선, 없으면 별도(OFS).
+- fs_div: 연결(CFS) 우선, 없으면 별도(OFS). (v5.1: BS 있는 재무제표 우선 → CFS 우선 → 최신 접수 순)
+- 보고서 선택: rcept_dt < sd 인 보고서 중 보고 기간(bsns_year, reprt_code) 최신 → 같은 기간이면 최신 rcept_dt (v5.1 수정).
 
 피처(모두 신호일 sd 기준):
 - roe = TTM 순이익 / 자본총계, opm = TTM 영업이익 / TTM 매출, debt_ratio = 부채총계 / 자본총계
@@ -75,11 +76,17 @@ def load_fin():
 
 
 def pick_fs(wide):
-    """(stock, year, reprt)마다 fs_div 선택: 자산/자본 있는 것 우선, CFS 우선."""
+    """(stock, year, reprt)마다 fs_div 선택: 자산/자본 있는 것(has_bs=True) 우선, 그다음 CFS 우선, 그다음 최신 rcept_dt.
+
+    v5.1 수정(Muse 리뷰): 이전에는 정렬 키 순서가 fs_div → has_bs 여서 연결재무제표(CFS)에 BS가 없어도
+    별도(OFS) 대신 CFS가 선택됐다. 우선순위를 has_bs → CFS → rcept_dt로 바로잡았다.
+    """
+    wide = wide.copy()
     wide["has_bs"] = wide["assets_v"].notna() | wide["equity_v"].notna()
-    w = wide.sort_values(["stock_code", "bsns_year", "reprt_code", "fs_div", "has_bs"],
-                         ascending=[True, True, True, True, False])
-    w = w.drop_duplicates(["stock_code", "bsns_year", "reprt_code"], keep="first").copy()
+    wide["_fs_pref"] = (wide["fs_div"] == "CFS").astype(int)  # 1 = CFS 우선
+    w = wide.sort_values(["stock_code", "bsns_year", "reprt_code", "has_bs", "_fs_pref", "rcept_dt"],
+                         ascending=[True, True, True, False, False, False], kind="mergesort")
+    w = w.drop_duplicates(["stock_code", "bsns_year", "reprt_code"], keep="first").drop(columns="_fs_pref").copy()
     w["year"] = w["bsns_year"].astype(int)
     w["rep"] = w["reprt_code"].astype(str)
     return w
@@ -138,11 +145,30 @@ def signal_dates():
     return q[(q >= pd.Timestamp("2015-03-31")) & (q <= pd.Timestamp("2026-09-30"))]
 
 
+# 보고 기간 순서: 1분기(11013) → 반기(11012) → 3분기(11014) → 사업보고서(11011)
+REPRT_ORDER = {"11013": 0, "11012": 1, "11014": 2, "11011": 3}
+
+
 def _latest_before(df, date_col, sd, extra_filter=None):
+    """신호일 sd 이전에 이용 가능한(date_col < sd) 보고서 중 **보고 기간(bsns_year, reprt_code)이 가장 최신**인 것을 고른다.
+
+    v5.1 수정(Muse 리뷰): 이전에는 date_col 최대(최신 접수일)만 봤기 때문에, 기재정정으로 옛 연도 보고서가
+    늦게 접수되면(예: 현대차 2015~2020 사업보고서가 2022-02-17 접수) 그 옛 보고서가 최신 연도 보고서를 덮었다.
+    이제 (연도, 보고서 종류) 기준 최신 기간을 우선하고, 같은 기간이면 최신 date_col(접수일)을 택한다.
+    미래 접수(date_col >= sd) 보고서는 절대 선택하지 않는다(보수적 PIT 유지).
+    """
     m = df[df[date_col] < sd]
     if extra_filter is not None:
         m = m[extra_filter(m)]
-    return m.sort_values(date_col).drop_duplicates("stock_code", keep="last")
+    if m.empty:
+        return m
+    m = m.copy()
+    m["_rep_ord"] = m["rep"].astype(str).map(REPRT_ORDER)
+    if m["_rep_ord"].isna().any():
+        raise ValueError("unknown reprt_code in _latest_before")
+    m["_period"] = m["year"].astype(int) * 10 + m["_rep_ord"].astype(int)
+    m = m.sort_values(["stock_code", "_period", date_col], ascending=[True, True, True], kind="mergesort")
+    return m.drop_duplicates("stock_code", keep="last").drop(columns=["_rep_ord", "_period"])
 
 
 def build_fund_pit(ttm):
