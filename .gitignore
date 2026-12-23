@@ -38,3 +38,7 @@ results/v4_r6_ml_predictions.csv
 results/v4_*_nav_*.csv
 results/v4_*_nav.csv
 !data/naver_industry.json
+
+# v5: OpenDART 원시 캐시·파생 패널(재생성 가능, 수십 MB) 및 대용량 NAV
+data/opendart/
+results/v5_nav_*.csv
