@@ -1,0 +1,235 @@
+﻿code,name,n_rows,n_all,n_en,n_ko,n_other,kr_alias_ok,en_alias_ok,matched_alias_top,kr_aliases,en_aliases,flags
+034230,파라다이스,7814,7752,3529,52,4171,True,True,,파라다이스,PARADISE Co Ltd,
+034120,SBS,4494,4493,2896,1532,65,False,True,,SBS,SEOUL BROADCASTING SYSTEM,no_kr_alias
+004990,롯데지주,4370,4366,482,3346,538,True,True,,롯데지주,Lotte Corporation,
+000270,기아,3357,3349,2016,683,650,False,True,,기아,KIA,short_korean_name_excluded
+005930,삼성전자,2233,2227,1957,13,257,True,True,,삼성전자,SAMSUNG ELECTRONICS,
+035420,NAVER,1091,1091,128,962,1,False,True,,NAVER,NAVER,no_kr_alias
+456040,OCI,773,773,15,11,747,False,True,,OCI,OCI,no_kr_alias
+005380,현대차,763,763,643,75,45,True,True,,현대자동차;현대차,HYUNDAI MOTOR,
+000150,두산,711,709,64,613,32,False,True,,두산,DOOSAN,short_korean_name_excluded
+020000,한섬,648,647,311,2,334,False,True,,한섬,HANDSOME CORPORATION,short_korean_name_excluded
+002070,비비안,629,628,594,1,33,True,True,,비비안,VIVIEN CORPORATION,
+066570,LG전자,608,608,575,14,19,True,True,,LG전자,LG ELECTRONICS,
+005720,넥센,594,592,192,379,21,False,True,,넥센,NEXEN CORPORATION,short_korean_name_excluded
+181710,NHN,576,576,1,565,10,False,True,,NHN,NHN,no_kr_alias
+000880,한화,519,519,60,446,13,False,True,,한화,HANWHA,short_korean_name_excluded
+019180,티에이치엔,449,448,0,0,448,True,True,,티에이치엔,THN,
+020560,아시아나항공,438,436,253,164,19,True,True,,아시아나항공,Asiana Airlines,
+105560,KB금융,354,354,12,342,0,True,True,,KB금융,KB Financial Group,
+217590,티엠씨,349,349,187,0,162,True,True,,티엠씨,TMC Co Ltd,
+012750,에스원,328,326,151,0,175,True,True,,에스원,S-1 CORPORATION,
+006400,삼성SDI,291,289,3,284,2,True,True,,삼성SDI,SAMSUNG SDI,
+002900,TYM,223,222,32,0,190,False,True,,TYM,TYM,no_kr_alias
+010140,삼성중공업,223,221,118,101,2,True,True,,삼성중공업,SAMSUNG HEAVY INDUSTRIES,
+017670,SK텔레콤,212,212,205,4,3,True,True,,SK텔레콤,SK TELECOM,
+000080,하이트진로,204,204,1,203,0,True,True,,하이트진로,HITE JINRO,
+001460,BYC,204,204,1,0,203,False,True,,BYC,BYC,no_kr_alias
+018260,삼성에스디에스,170,169,1,168,0,True,True,,삼성에스디에스,SAMSUNG SDS,
+104700,한국철강,169,169,168,0,1,True,True,,한국철강,KISCO Corp,
+011170,롯데케미칼,166,166,37,127,2,True,True,,롯데케미칼,LOTTE CHEMICAL,
+073240,금호타이어,148,148,13,135,0,True,True,,금호타이어,KUMHO TIRE,
+016360,삼성증권,147,147,26,121,0,True,True,,삼성증권,SAMSUNG SECURITIES,
+086790,하나금융지주,144,144,13,131,0,True,True,,하나금융지주,Hana Financial Group,
+001780,알루코,142,142,138,0,4,True,True,,알루코,ALUKO CO LTD,
+005960,동부건설,140,140,16,124,0,True,True,,동부건설,Dongbu,
+029780,삼성카드,140,139,12,127,0,True,True,,삼성카드,SAMSUNG CARD,
+030610,교보증권,135,135,3,132,0,True,True,,교보증권,KYOBO SECURITIES,
+035720,카카오,128,128,58,53,17,True,True,,카카오,Kakao,
+015760,한국전력,126,126,124,2,0,True,True,,한국전력,KOREA ELECTRIC POWER,
+047810,한국항공우주,113,113,44,69,0,True,True,,한국항공우주,KOREA AEROSPACE INDUSTRIES,
+011810,STX,110,109,32,10,67,False,True,,STX,STX,no_kr_alias
+004800,효성,108,108,10,96,2,False,True,,효성,HYOSUNG,short_korean_name_excluded
+012330,현대모비스,101,101,97,0,4,True,True,,현대모비스,HYUNDAI MOBIS,
+064350,현대로템,101,101,74,17,10,True,True,,현대로템,Hyundai-Rotem,
+002140,고려산업,98,98,9,63,26,True,True,,고려산업,KOREA INDUSTRIAL,
+002020,코오롱,90,90,11,65,14,True,True,,코오롱,KOLON,
+139480,이마트,85,84,4,80,0,True,True,,이마트,E-MART,
+009140,케이아이이,79,79,46,7,26,True,True,,케이아이이,KIE,
+004250,NPC,75,75,49,0,26,False,True,,NPC,National Plastic,no_kr_alias
+035250,강원랜드,75,75,14,61,0,True,True,,강원랜드,Kangwon Land,
+272450,진에어,71,70,13,55,2,True,True,,진에어,JIN AIR,
+452260,한화갤러리아,70,70,1,69,0,True,True,,한화갤러리아,HANWHA GALLERIA,
+282330,BGF리테일,69,68,0,68,0,True,True,,BGF리테일,BGF retail,
+011200,HMM,66,65,11,0,54,False,True,,HMM,HMM,no_kr_alias
+298690,에어부산,65,64,7,57,0,True,True,,에어부산,Air Busan,
+023530,롯데쇼핑,64,64,10,54,0,True,True,,롯데쇼핑,LOTTE SHOPPING,
+000660,SK하이닉스,63,63,24,39,0,True,True,,SK하이닉스,SK hynix,
+034220,LG디스플레이,63,63,60,0,3,True,True,,LG디스플레이,LG Display,
+403550,쏘카,63,63,16,0,47,False,True,,쏘카,SOCAR,short_korean_name_excluded
+000760,이화산업,62,61,18,0,43,True,True,,이화산업,RIFA,
+012690,모나리자,47,47,42,0,5,True,True,,모나리자,MONALISA,
+068270,셀트리온,47,47,29,14,4,True,True,,셀트리온,Celltrion,
+028670,팬오션,46,46,12,23,11,True,True,,팬오션,Pan Ocean,
+024110,기업은행,45,45,0,45,0,True,True,,기업은행,INDUSTRIAL BANK OF KOREA,
+251270,넷마블,45,43,8,35,0,True,True,,넷마블,Netmarble,
+016880,웅진,43,43,1,42,0,False,True,,웅진,WOONGJIN,short_korean_name_excluded
+012170,아센디오,42,42,0,0,42,True,True,,아센디오,Ascendio,
+183190,아세아시멘트,37,37,2,0,35,True,True,,아세아시멘트,ASIA CEMENT,
+051910,LG화학,35,35,29,6,0,True,True,,LG화학,LG CHEM,
+003490,대한항공,34,34,34,0,0,True,True,,대한항공,KOREAN AIR LINES,
+071050,한국금융지주,33,33,2,31,0,True,True,,한국금융지주,Korea Investment Holdings,
+083420,그린케미칼,33,33,4,0,29,True,True,,그린케미칼,GREEN CHEMICAL,
+086280,현대글로비스,33,33,7,26,0,True,True,,현대글로비스,HYUNDAI GLOVIS,
+011090,에넥스,31,31,29,0,2,True,True,,에넥스,ENEX,
+001510,SK증권,28,28,0,28,0,True,True,,SK증권,SK SECURITIES,
+088790,진도,27,26,6,15,5,False,True,,진도,JINDO,short_korean_name_excluded
+032830,삼성생명,26,26,26,0,0,True,True,,삼성생명,Samsung Life Insurance,
+123700,SJM,25,25,9,0,16,False,True,,SJM,SJM,no_kr_alias
+000100,유한양행,24,24,14,0,10,True,True,,유한양행,YUHAN,
+071320,지역난방공사,24,24,3,21,0,True,True,,지역난방공사,KOREA DISTRICT HEATING,
+090430,아모레퍼시픽,24,24,24,0,0,True,True,,아모레퍼시픽,AMOREPACIFIC,
+055550,신한지주,23,23,23,0,0,True,True,,신한지주,SHINHAN FINANCIAL GROUP,
+008770,호텔신라,22,22,19,3,0,True,True,,호텔신라,HOTEL SHILLA,
+002880,디와이에이,21,21,17,0,4,True,True,,디와이에이,DYA,
+002030,아세아,21,20,16,2,2,True,True,,아세아,ASIA HOLDINGS,
+004170,신세계,20,20,18,2,0,True,True,,신세계,SHINSEGAE,
+004370,농심,20,20,1,19,0,False,True,,농심,NONGSHIM,short_korean_name_excluded
+248070,솔루엠,20,20,19,0,1,True,True,,솔루엠,SOLUM,
+000910,유니온,19,19,7,0,12,True,True,,유니온,UNION CORPORATION,
+024090,디씨엠,18,18,7,0,11,True,True,,디씨엠,DCM,
+004020,현대제철,16,16,14,2,0,True,True,,현대제철,HYUNDAI STEEL,
+011790,SKC,16,16,6,8,2,False,True,,SKC,SKC,no_kr_alias
+069960,현대백화점,16,16,9,7,0,True,True,,현대백화점,HYUNDAI DEPARTMENT STORE,
+000370,한화손해보험,15,15,0,15,0,True,True,,한화손해보험,Hanwha General Insurance,
+009240,한샘,15,15,0,15,0,False,True,,한샘,HANSSEM,short_korean_name_excluded
+014830,유니드,14,14,0,0,14,True,True,,유니드,UNID,
+021240,코웨이,14,14,3,10,1,True,True,,코웨이,COWAY,
+285130,SK케미칼,14,14,1,13,0,True,True,,SK케미칼,SK Chemicals,
+002350,넥센타이어,13,13,5,2,6,True,True,,넥센타이어,NEXEN TIRE,
+030000,제일기획,13,13,13,0,0,True,True,,제일기획,Cheil Worldwide,
+030200,KT,13,13,12,0,1,False,True,,KT,KT CORPORATION,short_korean_name_excluded
+084680,이월드,13,13,3,0,10,True,True,,이월드,E-WORLD,
+092780,DYP,13,13,0,0,13,False,True,,DYP,DYP,no_kr_alias
+114090,GKL,13,13,13,0,0,False,True,,GKL,Grand Korea Leisure,no_kr_alias
+004690,삼천리,12,12,0,12,0,True,True,,삼천리,SAMCHULLY,
+011330,유니켐,12,12,10,0,2,True,True,,유니켐,UNICHEM,
+015860,일진홀딩스,12,12,0,12,0,True,True,,일진홀딩스,ILJIN HOLDINGS,
+003550,LG,11,11,9,0,2,False,True,,LG,LG Corp,short_korean_name_excluded
+007810,코리아써키트,11,11,0,11,0,True,True,,코리아써키트,KOREA CIRCUIT,
+017900,광전자,11,11,6,0,5,True,True,,광전자,AUK,
+094280,효성ITX,11,11,0,11,0,True,True,,효성ITX,HYOSUNG ITX,
+001520,동양,10,10,8,0,2,False,True,,동양,TONGYANG,short_korean_name_excluded
+004360,세방,10,10,10,0,0,False,True,,세방,SEBANG,short_korean_name_excluded
+032640,LG유플러스,10,10,10,0,0,True,True,,LG유플러스,LG Uplus,
+214320,이노션,9,9,9,0,0,True,True,,이노션,INNOCEAN WORLDWIDE,
+008870,금비,8,8,8,0,0,False,True,,금비,KUMBI,short_korean_name_excluded
+042700,한미반도체,8,8,1,7,0,True,True,,한미반도체,HANMI Semiconductor,
+096770,SK이노베이션,8,8,8,0,0,True,True,,SK이노베이션,SK Innovation,
+279570,케이뱅크,8,8,8,0,0,True,True,,케이뱅크,Kbank,
+006800,미래에셋증권,7,7,7,0,0,True,True,,미래에셋증권,MIRAE ASSET SECURITIES,
+007070,GS리테일,7,7,0,7,0,True,True,,GS리테일,GS Retail,
+007540,샘표,7,7,1,6,0,False,True,,샘표,SEMPIO,short_korean_name_excluded
+009150,삼성전기,7,7,7,0,0,True,True,,삼성전기,SAMSUNG ELECTRO-MECHANICS,
+010130,고려아연,7,7,7,0,0,True,True,,고려아연,KOREA ZINC,
+011760,현대코퍼레이션,7,7,1,5,1,True,True,,현대코퍼레이션,HYUNDAI CORPORATION,
+078930,GS,7,7,7,0,0,False,True,,GS,GS Holdings,short_korean_name_excluded
+128940,한미약품,7,7,7,0,0,True,True,,한미약품,Hanmi Pharm,
+185750,종근당,7,7,7,0,0,True,True,,종근당,Chong Kun Dang Pharmaceutical,
+145990,삼양사,7,6,2,3,1,True,True,,삼양사,Samyang,
+001750,한양증권,6,6,0,6,0,True,True,,한양증권,HANYANG SECURITIES,
+002760,보락,6,6,0,0,6,False,True,,보락,BOLAK,short_korean_name_excluded
+007160,사조산업,6,6,0,6,0,True,True,,사조산업,SAJO INDUSTRIES,
+008930,한미사이언스,6,6,6,0,0,True,True,,한미사이언스,Hanmi Science,
+032350,롯데관광개발,6,6,0,6,0,True,True,,롯데관광개발,LOTTE TOUR DEVELOPMENT,
+092200,디아이씨,6,6,6,0,0,True,True,,디아이씨,DAE-IL,
+112610,씨에스윈드,6,6,6,0,0,True,True,,씨에스윈드,CS Wind,
+207940,삼성바이오로직스,6,6,6,0,0,True,True,,삼성바이오로직스,SAMSUNG BIOLOGICS,
+000490,대동,5,5,1,4,0,False,True,,대동,DAEDONG,short_korean_name_excluded
+003540,대신증권,5,5,5,0,0,True,True,,대신증권,DAISHIN SECURITIES,
+005360,모나미,5,5,4,0,1,True,True,,모나미,MONAMI,
+006040,동원산업,5,5,2,3,0,True,True,,동원산업,DONGWON INDUSTRIES,
+011000,진원생명과학,5,5,5,0,0,True,True,,진원생명과학,GeneOne Life Science,
+011070,LG이노텍,5,5,3,2,0,True,True,,LG이노텍,LG INNOTEK,
+014990,인디에프,5,5,5,0,0,True,True,,인디에프,In the F,
+018670,SK가스,5,5,2,3,0,True,True,,SK가스,SK GAS,
+024720,콜마홀딩스,5,5,1,4,0,True,True,,콜마홀딩스,KOLMAR HOLDINGS,
+081000,일진다이아,5,5,0,5,0,True,True,,일진다이아,ILJIN DIAMOND,
+092440,기신정기,5,5,2,0,3,True,True,,기신정기,KISHIN,
+120110,코오롱인더,5,5,5,0,0,True,True,,코오롱인더,KOLON INDUSTRIES,
+001040,CJ,4,4,4,0,0,False,True,,CJ,CJ Corp,short_korean_name_excluded
+001680,대상,4,4,3,0,1,False,True,,대상,DAESANG,short_korean_name_excluded
+003470,유안타증권,4,4,4,0,0,True,True,,유안타증권,Yuanta Securities Korea,
+039490,키움증권,4,4,3,0,1,True,True,,키움증권,KIWOOM Securities,
+097950,CJ제일제당,4,4,4,0,0,True,True,,CJ제일제당,CJ CHEILJEDANG,
+111770,영원무역,4,4,1,0,3,True,True,,영원무역,Youngone,
+192820,코스맥스,4,4,0,4,0,True,True,,코스맥스,COSMAX,
+006490,프리티,4,3,3,0,0,True,True,,프리티,FreeT,
+001340,PKC,3,3,1,0,2,False,True,,PKC,PKC,no_kr_alias
+011210,현대위아,3,3,3,0,0,True,True,,현대위아,HYUNDAI WIA,
+019680,대교,3,3,3,0,0,False,True,,대교,DAEKYO,short_korean_name_excluded
+023810,인팩,3,3,0,0,3,False,True,,인팩,INFAC,short_korean_name_excluded
+047050,포스코인터내셔널,3,3,3,0,0,True,True,,포스코인터내셔널,POSCO INTERNATIONAL,
+053210,스카이라이프,3,3,0,3,0,True,True,,스카이라이프,KT Skylife,
+085620,미래에셋생명,3,3,3,0,0,True,True,,미래에셋생명,MIRAE ASSET Life Insurance,
+088350,한화생명,3,3,3,0,0,True,True,,한화생명,HANWHA LIFE INSURANCE,
+092220,KEC,3,3,3,0,0,False,True,,KEC,KEC,no_kr_alias
+259960,크래프톤,3,3,3,0,0,True,True,,크래프톤,KRAFTON,
+271560,오리온,3,3,3,0,0,True,True,,오리온,ORION CORP,
+316140,우리금융지주,3,3,0,3,0,True,True,,우리금융지주,Woori Financial Group,
+439260,대한조선,3,3,3,0,0,True,True,,대한조선,DAEHAN SHIPBUILDING,
+002390,한독,2,2,2,0,0,False,True,,한독,HANDOK,short_korean_name_excluded
+003090,대웅,2,2,2,0,0,False,True,,대웅,DAEWOONG,short_korean_name_excluded
+003230,삼양식품,2,2,2,0,0,True,True,,삼양식품,Samyang Foods,
+004310,현대약품,2,2,2,0,0,True,True,,현대약품,HYUNDAI PHARMACEUTICAL,
+004960,한신공영,2,2,2,0,0,True,True,,한신공영,HANSHIN CONSTRUCTION,
+005250,녹십자홀딩스,2,2,2,0,0,True,True,,녹십자홀딩스,GC Corp,
+005300,롯데칠성,2,2,2,0,0,True,True,,롯데칠성,LOTTE CHILSUNG BEVERAGE,
+005880,대한해운,2,2,2,0,0,True,True,,대한해운,KOREA LINE,
+006220,제주은행,2,2,0,0,2,True,True,,제주은행,Jeju Bank,
+009270,신원,2,2,2,0,0,False,True,,신원,SHINWON,short_korean_name_excluded
+011390,부산산업,2,2,0,2,0,True,True,,부산산업,BUSAN INDUSTRIAL,
+021050,서원,2,2,2,0,0,False,True,,서원,SEOWON,short_korean_name_excluded
+033240,자화전자,2,2,2,0,0,True,True,,자화전자,JAHWA ELECTRONICS,
+105630,한세실업,2,2,2,0,0,True,True,,한세실업,HANSAE,
+105840,우진,2,2,1,0,1,False,True,,우진,WOOJIN,short_korean_name_excluded
+128820,대성산업,2,2,2,0,0,True,True,,대성산업,DAESUNG INDUSTRIAL,
+352820,하이브,2,2,1,0,1,True,True,,하이브,HYBE,
+000680,LS네트웍스,1,1,1,0,0,True,True,,LS네트웍스,LS Networks,
+001250,GS글로벌,1,1,1,0,0,True,True,,GS글로벌,GS Global,
+001800,오리온홀딩스,1,1,1,0,0,True,True,,오리온홀딩스,ORION Holdings,
+003280,흥아해운,1,1,0,1,0,True,True,,흥아해운,HEUNG-A SHIPPING,
+003350,한국화장품제조,1,1,1,0,0,True,True,,한국화장품제조,HANKOOK COSMETICS MANUFACTURING,
+003690,코리안리,1,1,1,0,0,True,True,,코리안리,Korean Reinsurance,
+003720,삼영,1,1,1,0,0,False,True,,삼영,SAMYOUNG,short_korean_name_excluded
+003920,남양유업,1,1,1,0,0,True,True,,남양유업,NAMYANG DAIRY PRODUCTS,
+004430,송원산업,1,1,1,0,0,True,True,,송원산업,SONGWON INDUSTRIAL,
+004710,한솔테크닉스,1,1,1,0,0,True,True,,한솔테크닉스,Hansol Technics,
+004980,성신양회,1,1,1,0,0,True,True,,성신양회,SUNGSHIN CEMENT,
+005010,휴스틸,1,1,1,0,0,True,True,,휴스틸,HUSTEEL,
+005430,한국공항,1,1,1,0,0,True,True,,한국공항,KOREA AIRPORT SERVICE,
+005610,삼립,1,1,0,1,0,False,True,,삼립,SAMLIP,short_korean_name_excluded
+005810,풍산홀딩스,1,1,1,0,0,True,True,,풍산홀딩스,POONGSAN HOLDINGS,
+006980,우성,1,1,1,0,0,False,True,,우성,WOOSUNG,short_korean_name_excluded
+007690,국도화학,1,1,1,0,0,True,True,,국도화학,KUKDO CHEMICAL,
+007860,서연,1,1,1,0,0,False,True,,서연,SEOYON,short_korean_name_excluded
+010660,화천기계,1,1,1,0,0,True,True,,화천기계,HWACHEON MACHINERY,
+013520,화승코퍼레이션,1,1,0,0,1,True,True,,화승코퍼레이션,Hwaseung,
+016090,대현,1,1,1,0,0,False,True,,대현,DAEHYUN,short_korean_name_excluded
+018250,애경산업,1,1,1,0,0,True,True,,애경산업,Aekyung Industrial,
+018880,한온시스템,1,1,1,0,0,True,True,,한온시스템,Hanon Systems,
+020760,일진디스플,1,1,1,0,0,True,True,,일진디스플,ILJIN DISPLAY,
+025530,SJM홀딩스,1,1,0,0,1,True,True,,SJM홀딩스,SJM HOLDINGS,
+031430,신세계인터내셔날,1,1,1,0,0,True,True,,신세계인터내셔날,SHINSEGAE INTERNATIONAL,
+034730,SK,1,1,1,0,0,False,True,,SK,SK Inc,short_korean_name_excluded
+041650,상신브레이크,1,1,1,0,0,True,True,,상신브레이크,SANGSIN BRAKE,
+047400,유니온머티리얼,1,1,0,0,1,True,True,,유니온머티리얼,Union Materials,
+071090,하이스틸,1,1,1,0,0,True,True,,하이스틸,HISTEEL,
+071840,롯데하이마트,1,1,1,0,0,True,True,,롯데하이마트,LOTTE Himart,
+096760,JW홀딩스,1,1,1,0,0,True,True,,JW홀딩스,JW HOLDINGS,
+103140,풍산,1,1,1,0,0,False,True,,풍산,POONGSAN,short_korean_name_excluded
+123690,한국화장품,1,1,1,0,0,True,True,,한국화장품,HANKOOK COSMETICS,
+145210,다이나믹디자인,1,1,0,0,1,True,True,,다이나믹디자인,Dynamic Design,
+170900,동아에스티,1,1,1,0,0,True,True,,동아에스티,DONG-A ST,
+192650,드림텍,1,1,1,0,0,True,True,,드림텍,DREAMTECH,
+214420,토니모리,1,1,1,0,0,True,True,,토니모리,TONYMOLY,
+241560,두산밥캣,1,1,1,0,0,True,True,,두산밥캣,Doosan Bobcat,
+264900,크라운제과,1,1,1,0,0,True,True,,크라운제과,CROWN CONFECTIONERY,
+267290,경동도시가스,1,1,1,0,0,True,True,,경동도시가스,KYUNGDONG CITY GAS,
+293480,하나제약,1,1,0,0,1,True,True,,하나제약,Hana Pharm,
+307950,현대오토에버,1,1,1,0,0,True,True,,현대오토에버,HYUNDAI AUTOEVER,
+326030,SK바이오팜,1,1,1,0,0,True,True,,SK바이오팜,SK biopharmaceuticals,
+336260,두산퓨얼셀,1,1,1,0,0,True,True,,두산퓨얼셀,Doosan Fuel Cell,
+373220,LG에너지솔루션,1,1,1,0,0,True,True,,LG에너지솔루션,LG ENERGY SOLUTION,
+460860,동국제강,1,1,1,0,0,True,True,,동국제강,DONGKUK STEEL MILL,
+462870,시프트업,1,1,1,0,0,True,True,,시프트업,SHIFT UP,

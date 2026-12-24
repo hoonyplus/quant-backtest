@@ -16,6 +16,7 @@
 4. **라이브(상시) 수집**은 무료 3종으로 구성한다: ① GDELT 15분 GKG 증분, ② Google News RSS, ③ **NAVER 뉴스 검색 API**(NAVER API HUB) + (선택) **NAVER DataLab 검색어 트렌드 API**. 네이버 키는 사용자가 아직 발급 전이면 스크립트가 자동으로 건너뛴다(키 없이도 ①②는 동작).
    - 네이버 뉴스 검색 API는 **날짜 필터가 없어 과거 백필 불가**(오늘 이후만), 하루 25,000회·display 100·start 1000 상한.
 5. **데이터 확보 현황(2026-12-24 13:40 KST)**: 정밀 1일(2024-01-02, 192파일 → GKG 353,504행·종목 언급 2,004행·113종목), 표본 389일(2015-02-19~2016-03-27, 하루 8파일=전체의 1/24 → 3,132파일·GKG 832만 행·언급 37,494행·234종목, GDELT 원본 404 결손 14일) + 시험 2일(2024-01-03·04) + 라이브 1회 시험(2026-12-24 1시간: GDELT 3파일 23행, RSS 203행).
+   - **⚠ 2026-12-24 14:10 Muse PR #10 리뷰 반영 후 주의:** 이 확보분의 mentions는 **구 별칭 규칙(매체·URL 매칭 포함)**으로 스캔된 것이다. 별칭 사전·매칭 규칙이 바뀌었으므로(P0·P1 수정, §3.3) **기존 표본 391일 mentions는 피처 빌드에 그대로 쓸 수 없고 391일 전부 재스캔이 필요**하다(원본 zip은 삭제되므로 재다운로드 포함, 4샤드 기준 약 15~20분). counts는 mentions에서 URL distinct로 재계산하는 스크립트(`scripts/83`)로 형식은 바꿀 수 있으나, mentions 자체가 구 규칙 결과라 내용은 오염돼 있다. 자세한 재활용 범위는 §4.2-1.
    - 이 실행 환경은 **셸 호출이 끝나면 백그라운드 프로세스가 정리된다**(nohup·setsid 실측 실패) → 300초 단위 호출로 끊어서 실행해야 한다. 표본 전 기간(4,268일)은 약 2시간, 전량 정밀(하루 192파일)은 다운로드 8.7시간+파싱 3~5시간(4코어)이라 이번 세션에서 완료 불가. **재개 가능한 스크립트와 완료 마커**를 남겼다(§7).
 
 ---
@@ -111,12 +112,16 @@ v5.1·v6 사전등록에서 그대로 가져온다(변경 없음).
 - 해석: **대형주(삼성전자·현대차·기아)는 해외 영문 보도가 하루 수십 건** 잡히지만, 중소형주는 하루 0~4건 수준 → **일별 Z-score는 노이즈가 크고 30일 창 중심**으로 써야 한다.
 - Google News RSS 최근 7일 표본(영문/국문): 삼성전자 100/60, SK하이닉스 100/70, 현대차 100/61, 기아 100/100, LG에너지솔루션 51/48, 네이버 75/100, 카카오 100/80, POSCO홀딩스 46/8, 셀트리온 28/12, 삼성바이오로직스 67/50 (각 쿼리 상한 100). `results/v7_news_probe.csv`.
 
-### 3.3 매칭 방식(별칭) — 오탐 통제
+### 3.3 매칭 방식(별칭) — 오탐 통제 (2026-12-24 PR #10 리뷰 P0·P1 반영)
 - 유니버스 824종목의 **한국어 종목명**은 `data/universe_kospi_common.csv`, **영문명**은 OpenDART `corpCode.xml`의 `corp_eng_name`에서 받아 만든다(`cache/news/stock_name_map.json`; `scripts/80_... --prepare-names`).
-- 영문 별칭: 법인 접미사(CO/LTD/INC/CORP/CORPORATION/COMPANY/PLC 등) 제거, **HOLDINGS는 유지**. 제거 후 흔한 단어가 되면(예: Hyundai Corporation → HYUNDAI) 원래 이름을 유지.
-- **제외 규칙(오탐 방지)**: ① 2글자 이하 한국어 이름(대상·동서·한진 등 일반 명사와 충돌) 제외, ② 3글자 이하·그룹 약칭·흔한 영단어(UNION, NICE, APR, HANDS, DUAL, ORION, MIRAE, SILLA, HYUNDAI 단독, SK/LG/GS/KT/LS/CJ 등) 제외. ③ 한 행에서 겹치는 별칭은 **긴 별칭 우선**(예: "SK Hynix"가 있으면 "SK"로 SK Inc에 카운트하지 않음).
-- 매칭 컬럼: GKG 3(매체)·4(URL)·13/14(조직)·23(전체 개체명)·26(ExtrasXML/PAGE_TITLE 제목). 전처리 필터는 `grep -F`(한글 별칭)·`grep -i -F`(영문 별칭) 후보 추림 → 토큰 경계 검증.
-- 남는 한계: 2글자 한국어 이름 60여 종목은 국내 기사 커버리지에서 빠진다(추후 문맥 규칙으로 보완 가능). 동일 브랜드가 두 종목인 경우(OCI홀딩스/OCI, KEC/한국전자홀딩스 등) 둘 다 카운트된다.
+- **매칭 텍스트는 GKG 13/14(조직)·23(AllNames)·26(ExtrasXML/PAGE_TITLE)만** 쓴다. 매체명(3)·URL(4)은 **제외**한다(도메인 문자열 오탐: `sbs.com.au`→SBS, `naver.com`→NAVER, 사이트 전체 기사가 매칭됨).
+- 영문 별칭: 법인 접미사(CO/LTD/INC/CORP/CORPORATION/COMPANY/PLC 등) 제거, **HOLDINGS는 유지**. 제거 후 흔한 단어가 되면(예: HYUNDAI) 원래 이름을 유지하되 EN_BLOCK이면 제외. **005380 현대차 영문 별칭은 `HYUNDAI MOTOR`로 명시 고정**(`EN_ALIAS_OVERRIDE`; `HYUNDAI CORPORATION`은 011760 현대코퍼레이션의 것). 한국어 별칭에 `현대자동차`를 추가(`KR_ALIAS_EXTRA`; 종목명 '현대차'는 '현대자동차'의 부분문자열이 아님).
+- **언어별 매칭 제한**: ① 한글 별칭은 한국어 행(`lang=kor`)에서만, **경계 규칙** 적용 — 앞 글자가 한글이면 거부, 뒤 한글은 조사(은/는/이/가/을/를/의/에/와/과/도/에서/…·측/등/및) 또는 허용 접미사(주식회사·그룹·계열사·계열·공사·주가·주식)일 때만 허용 → `삼성전자서비스`·`삼성전자판매`·`LG전자서비스` 같은 계열사·타사명 오탐 차단(단, `한국전력공사`, `현대자동차그룹`은 허용). ② 한국어 종목명 중 라틴 별칭(SBS·OCI·NHN 등)은 한국어 행에서만 토큰 매칭(영문 행의 호주 SBS, 카탈루냐어 `oci`(여가) 오탐 차단). ③ 영문 별칭은 영문·한국어 행에서 모두, 그 외 언어(번역판 비한국어) 행에서는 **다중 토큰(≥8자) 별칭만** 매칭(단일 토큰의 외국어 동음이의 오탐 차단).
+- **제외 규칙(오탐 방지)**: ① 2글자 이하 한국어 이름(72종목: 기아·두산·한화·농심 등 일반 명사와 충돌)을 한국어 별칭에서 제외. 이 종목들은 **'뉴스 0건'이 아니라 결측**이다 → `alias_status.json`에 `kr_alias=false, kr_missing_reason=short_korean_name_excluded`로 기록하고, 패널 빌드에서 `n_ko`를 0이 아닌 결측으로 취급한다(영문 별칭이 있는 종목은 `n_en`만 유효). ② 3글자 이하·그룹 약칭·흔한 영단어·일반명사(EN_BLOCK: UNION, NICE, APR, HANDS, DUAL, ORION, MIRAE, SILLA, HYUNDAI, **PARADISE, HANDSOME, VIVIEN, NEXEN, LOTTE, ALUKO, KISCO, TMC, S-1**) 제외. ③ 한 행에서 겹치는 별칭은 **긴 별칭 우선**(예: "SK Hynix"가 있으면 "SK"로 SK Inc에 카운트하지 않음).
+- **매칭 별칭 컬럼**: mentions에 `alias`(매칭된 별칭)를 추가해 사후 감사가 가능하다. 2026-12-24 이전 스캔분에는 이 컬럼이 없다.
+- **사명 변경 시점(한계, 명시)**: 별칭은 현재 종목명·현재 DART 영문명을 2015년까지 소급 적용한다. 사명 변경 종목은 과거 기사를 놓치고(예: 옛 사명), 미래 이름으로 과거를 매칭하는 가벼운 look-ahead가 생긴다. 무료 PIT 사명 이력이 없어 이번 범위에서는 완화하지 못하고, 피처 해석 시 한계로 기록한다.
+- **별칭 감사(2026-12-24)**: `scripts/84_v7_alias_audit.py`로 종목별 매칭 건수 상위/하위를 CSV로 저장(`results/v7_news_alias_audit_sample.csv`, `..._precise.csv`). 구 규칙 표본 감사에서 상위가 `파라다이스 7,753`(영단어 PARADISE), `SBS 4,493`(호주 sbs.com.au), `롯데지주 4,366`(영문 Lotte), `OCI 773`(카탈루냐어 oci), `한섬 647`(HANDSOME), `비비안 628`(VIVIEN) 등 **영문 단어·매체 도메인 오탐이 지배적**임을 확인 → 위 규칙으로 차단했다. **이 때문에 기존 표본 mentions는 재스캔 전까지 피처 빌드에 쓸 수 없다.**
+- 남는 한계: 동일 브랜드가 두 종목인 경우(OCI홀딩스/OCI, KEC/한국전자홀딩스 등) 둘 다 카운트된다. 신디케이션 중복은 URL distinct로는 못 거르므로(같은 본문이 다른 URL에 실린 경우) 잔여 한계로 기록한다.
 
 ---
 
@@ -126,16 +131,17 @@ v5.1·v6 사전등록에서 그대로 가져온다(변경 없음).
 
 | 경로 | 내용 |
 |---|---|
-| `mentions/<YYYYMMDD>.parquet` | 정밀(전 시간대) 종목 언급 행: `ts`(UTC), `kind`(en/tr), `lang`(srclc; 영문판은 eng), `code`, `source`, `url`, `tone`(GDELT V2Tone 첫 값), `themes`(V2Themes 앞 200자), `title`(PAGE_TITLE) |
-| `counts/<YYYYMMDD>.parquet` | 정밀 일별 종목 카운트: `code`, `n_articles` |
-| `mentions_sample/<YYYYMMDD>.parquet`, `counts_sample/<YYYYMMDD>.parquet` | 표본 스캔(UTC 00시 15분 파일 4개×2종 = 하루 8파일 = 1/24) 결과, 같은 스키마 |
-| `done/`, `done_sample/` | 날짜별 완료 마커(JSON: 파일 수·GKG 행 수·언어 ko 행 수·언급 행 수·종목 수) |
-| `sample_config.json` | 표본 설정(시각·하루 파일 수·스케일 안내) |
-| `alias_map.json`, `kr_alias.txt`, `en_alias.txt` | 종목 별칭 사전·grep 패턴 |
-| `progress.json` | 마지막 실행 진행률 |
-| 원본 zip | 처리 후 삭제(전량 7.2TB를 보관하지 않음. 원본이 필요하면 `cache/news/tmp/<day>/`에 하루 단위로 잠시 존재) |
+| `mentions/<YYYYMMDD>.parquet` | 정밀(전 시간대) 종목 언급 행: `ts`(UTC), `day`, `kind`(en/tr), `lang`(srclc; 영문판은 eng), `code`, `source`, `url`, `tone`(GDELT V2Tone 첫 값), `themes`(V2Themes 앞 200자), `title`(PAGE_TITLE), `alias`(매칭된 별칭) |
+| `counts/<YYYYMMDD>.parquet` | 정밀 일별 종목 카운트(URL distinct): `code`, `n_en`, `n_ko`, `n_other`, `n_all`, `n_rows` — 2026-12-24 리뷰 후 새 스키마 |
+| `mentions_sample/<YYYYMMDD>.parquet`, `counts_sample/<YYYYMMDD>.parquet` | 표본 스캔(UTC 00시 15분 파일 4개×2종 = 하루 8파일 = 1/24) 결과, 같은 스키마(단, 2026-12-24 이전 스캔분은 구 별칭 규칙·alias 컬럼 없음) |
+| `done/`, `done_sample/` | 날짜별 완료 마커(JSON: 파일 수·GKG 행 수·언어 ko 행 수·언급 행 수·종목 수·schema_version) — 원자적 쓰기 |
+| `missing/`, `missing_sample/` | **404 영구 결손일 마커**: `{day, reason:"gdelt_404", missing_files, n_expected, n_present}`. 완료 마커 대신 이 파일이 있으면 재시도하지 않고 패널 빌드에서 결측일로 처리 |
+| `sample_config.json` | 표본 설정(시각·하루 파일 수·스케일 안내 — ×24 확대 금지 명시) |
+| `alias_map.json`, `kr_alias.txt`, `en_alias.txt`, `alias_status.json` | 종목 별칭 사전·grep 패턴·별칭 상태(2글자 한국어 종목 등 `kr_alias=false` 표시) |
+| `progress_s<i>_of_<n>.json` | 샤드별 진행률/통계(샤드 간 경합 방지) |
+| 원본 zip | 처리 후 삭제(전량 7.2TB를 보관하지 않음. 원본이 필요하면 `cache/news/tmp/{precise,sample}/<day>/`에 하루 단위로 잠시 존재) |
 
-라이브 수집 산출물(§8): `data/news_live/{mentions,counts,rss,naver,datalab,state}/`.
+라이브 수집 산출물(§8): `data/news_live/{mentions,counts,rss,naver,datalab,state}/`. 라이브 counts도 mentions에서 URL distinct로 재계산해 덮어쓴다(멱등).
 
 ### 4.2 지금까지 확보된 양 (2026-12-24 13:55 KST)
 
@@ -143,28 +149,36 @@ v5.1·v6 사전등록에서 그대로 가져온다(변경 없음).
 |---|---|---:|---:|---:|---:|---:|
 | 정밀(전 시간대) | 2024-01-02 | 1 | 192 | 353,504 | 2,004 | 113 |
 | 표본(UTC 00시, 1/24) | 2015-02-19 ~ 2016-03-27 (GDELT 404 결손 14일) + 2024-01-03·04 | 391 | 3,132 | 8,311,840 | 37,494 | 234 |
-| 라이브 1회 시험 | 2026-12-24 03:35~04:15 UTC | — | GDELT 3 | — | 23 | — (RSS 203행 별도) |
+| 라이브 1회 시험 | 2026-12-24 03:35~04:15 UTC | — | GDELT 3 | — | 23 | — (RSS 203행 별도 — 구 `when` 버그로 오염, 무효) |
 
 - 표본 스캔 완료율: 4,268일 중 389일(약 9.1%). 잔여 약 3,879일.
 - 표본 스캔 속도 실측: 4프로세스 병렬·255초 호출당 100~150일(0.4~0.6일/초) → 전 기간 표본 완료까지 약 **2~2.5시간**. 전량 정밀(하루 192파일)은 다운로드 8.7시간 + 파싱 3~5시간.
-- GDELT 원본이 404인 날(예: 2015-05-29, 2016-03 상순 일부)은 그 시각 파일이 없어 건너뜀(완료 마커 없음 → 다음 실행 때 재시도하나 404면 그대로 결측).
-- 시간대 표본 스케일: 하루 8파일/192파일 = 1/24 → 일별 카운트 추정치 = 표본 카운트 × 24 (feature 빌드에서 `sample_config.json`을 보고 적용; 표본과 정밀을 섞지 않는다).
+- GDELT 원본이 404인 날(예: 2015-05-29, 2016-03 상순 일부)은 이제 `missing/`(표본은 `missing_sample/`) 마커를 남기고 넘어간다(이전 스캔 14일은 구 코드라 마커 없음 → 재스캔 때 기록됨).
+- **시간대 표본 스케일 (2026-12-24 리뷰 반영): ×24로 확대하지 않는다.** 표본 1건은 24배 확대 시 `log1p(24)=3.2`가 되어 정밀 1건(`log1p(1)=0.69`)과 비교 불가능하고, 0이 많은 카운트에서 분산을 폭발시킨다. 표본 모드에서는 **원시 표본 카운트 그대로**(하루 관측 파일 수 8로 동일) 롤링 Z를 만든다. 표본과 정밀을 섞어야 하면 노출량(관측 파일 수)을 오프셋/비율로 다룬다(§5).
+- **표본 시각 편향 (정정):** UTC 00시 = KST 09시(한국 오전) = 미 동부 전날 19시(미국 저녁) = 유럽 01시(유럽 야간) → **한국 오전·미국 저녁 보도가 과대, 유럽 야간이 과소** 방향이다(구 문서의 "미국·유럽 저녁 비중이 낮다"는 서술은 반대라 정정). 매일 같은 시각을 쓰더라도 뉴스 발생이 요일·이벤트와 상호작용하면 일별 Z가 중립이라는 보장은 없다.
+
+### 4.2-1 기존 표본 데이터 재활용 가능 범위 (2026-12-24 리뷰 후 점검)
+- `counts_sample`은 `scripts/83_v7_rebuild_counts.py`로 **mentions에서 URL distinct 기준 재계산이 기계적으로 가능**하다(391일 실행 확인: 37,494행→37,384 URL distinct). `precise`(1일)·`live`도 재계산 완료.
+- **그러나 별칭 사전·매칭 규칙을 바꿨으므로(P0/P1 수정, §3.3) 기존 mentions는 구 규칙 결과**다. 감사 결과 구 표본의 37,494행 중 상당수가 영문 단어·매체 도메인 오탐(PARADISE 7,753, SBS 4,493, LOTTE 4,366, OCI 773, HANDSOME 647, VIVIEN 628 등)이었다. 원본 GKG 텍스트는 보관하지 않으므로(처리 후 삭제) **기존 mentions로는 새 규칙을 적용할 수 없다.**
+- **결론: 피처 빌드용으로는 기존 391일 표본+2024-01-02 정밀분을 재사용할 수 없다. 391일(그리고 시험 2일) 전부 재스캔 필요** — 원본 zip 재다운로드 포함, 4샤드 기준 약 15~20분(§7 명령). 표본은 아직 9%라 손실이 작고, 지금 다시 잡는 게 맞다.
 
 ### 4.3 GDELT 표본에서 바로 보이는 누락
 - 2015년 GKG의 `ExtrasXML`에는 `<PAGE_TITLE>`이 없다(2015 표본 title 공란) → 제목은 2016년 이후 파일에서만 채워진다.
-- 오전 시간대(UTC 00시)만 표본이라 미국·유럽 저녁/야간 기사 비중이 낮은 시각 편향이 있다(같은 시각을 매일 쓰므로 일별 Z에는 중립, 한국 기사는 UTC 00시 = KST 09시로 오전 보도 중심). **정밀 백필로 대체하는 것이 최종 목표.**
+- UTC 00시 표본 편향은 §4.2에 정정한 대로 한국 오전·미국 저녁 과대, 유럽 야간 과소 방향이다. **정밀 백필로 대체하는 것이 최종 목표.**
 
 ---
 
 ## 5. 뉴스 피처 정의 (사전 방향 고정, 계수 피팅 없음)
 
-일별·종목별 원시 신호(표본 사용 시 ×24 스케일):
+일별·종목별 원시 신호는 `counts` parquet의 **정규화 URL distinct 기사 수**를 그대로 쓴다(표본 모드에서도 ×24 확대 금지; §4.2):
 
-- `n_en(d)`: 그날 게재된 영문 GDELT 기사 중 해당 종목 별칭이 언급된 기사 수(기사 URL 단위 distinct)
+- `n_en(d)`: 그날 게재된 영문 GKG(kind=en) 기사 중 해당 종목 별칭이 언급된 기사 수(정규화 URL distinct)
 - `n_ko(d)`: 번역판 GKG 중 언어 `srclc:kor`(한국어 매체)에서 언급된 기사 수 — **국내 뉴스 대리 변수**
-- `n_all(d) = n_en(d) + n_ko(d) + n_other(d)` (n_other=번역판 비한국어)
-- `tone_en(d)`, `tone_all(d)`: 언급 기사 GDELT V2Tone 평균(감성 대리; -100~+100)
-- 라이브 수집분: `naver_n(d)`(네이버 뉴스 검색 결과 중 게재일 d), `rss_en_n(d)`·`rss_ko_n(d)`, `datalab_ratio(d)`(기준 '코스피' 병기)
+- `n_other(d)`: 번역판 GKG 비한국어 기사 수(비한국어 행은 영문 다중 토큰 별칭만 매칭하므로 보조·진단용)
+- `n_all(d)`: 세 범주 URL의 **합집합 distinct 수**(= count parquet의 `n_all`; `n_en+n_ko+n_other`의 단순 합이 아니다 — 영문판·번역판에 같은 URL로 이중 게재된 기사는 1건)
+- `tone_en(d)`, `tone_all(d)`: 언급 기사 GDELT V2Tone 평균(감성 대리; -100~+100). counts에는 없고 mentions의 `tone`에서 계산
+- 라이브 수집분: `naver_n(d)`(네이버 뉴스 검색 결과 중 게재일 d), `rss_en_n(d)`·`rss_ko_n(d)`, `datalab_ratio_norm(d)`(=`ratio/bench_ratio`, bench<5면 결측; 전일 확정값만 사용)
+- **별칭 결측 처리**: `kr_alias=false`인 종목(2글자 한국어 종목 72개 등)은 `n_ko`·`n_all`을 0이 아니라 **결측**으로 둔다(영문 별칭이 있으면 `n_en`만 유효). `alias_status.json` 참조.
 
 신호일 sd(분기 말 마지막 거래일) 기준, **sd−1일까지의 일별 시계열**로 계산:
 
@@ -180,9 +194,9 @@ v5.1·v6 사전등록에서 그대로 가져온다(변경 없음).
 | `nz_mix` | 국내+해외 결합: `mean(z(nz30_en), z(nz30_ko))` — 둘 중 하나만 있으면 그 값, 둘 다 없으면 결측 |
 | `nz_surprise` (진단) | `z(nz30_all)` − `z(기준: 전체 시장 기사량 대비)` — 시장 전체 뉴스량 급증과 구분하기 위한 상대 강도(전체 GKG 행 수 일별 시계열로 정규화) |
 
-- **결측 처리**: ① 그날 뉴스가 0건이면 진짜 0(카운트는 0으로 채움). ② GDELT 파일이 없는 날(공백·수집 실패)이나 별칭 제외 종목은 시계열 결측으로 표시하고 **임의 보간하지 않는다**. ③ 피처가 전혀 없는 종목은 합성 z=0(중립) 취급 → 기준선과 동일( v5의 재무 피처 결측 처리와 같은 관례). ④ 표본 모드에서 "표본 8파일이 모두 있는 날"만 일별 관측으로 인정(하나라도 빠지면 결측).
-- **시점 누수 방지**: 게재 타임스탬프(KST 환산) ≤ sd−1일. 수집 시각(`fetched_at`)이 아니라 게재 시각 사용. sd 당일·이후 기사는 어떤 피처에도 반영하지 않는다(리밸런스 후 재계산 금지).
-- **정규화**: 카운트는 `log1p` 후 종목별 롤링 Z(최소 60일 이력 필요), 유니버스 횡단면 순위 z(|z|≤2.5)로 마무리.
+- **결측 처리**: ① 그날 뉴스가 0건이면 진짜 0(카운트는 0으로 채움). ② GDELT 파일이 없는 날(404 결손은 `missing*` 마커로 기록; 수집 실패·파일 누락)이나 별칭 제외 종목(`alias_status.json`의 `kr_alias=false` → n_ko/n_all)은 시계열 결측으로 표시하고 **임의 보간하지 않는다**. ③ 피처가 전혀 없는 종목은 합성 z=0(중립) 취급 → 기준선과 동일(v5의 재무 피처 결측 처리와 같은 관례). ④ 표본 모드에서 "표본 8파일이 모두 있는 날"만 일별 관측으로 인정(하나라도 빠지면 결측, `missing_sample` 마커). ⑤ 표본과 정밀을 한 시계열에 섞지 않는다.
+- **시점 누수 방지**: 게재 타임스탬프(KST 환산) ≤ sd−1일. 수집 시각(`fetched_at`)이 아니라 게재 시각 사용. sd 당일·이후 기사는 어떤 피처에도 반영하지 않는다(리밸런스 후 재계산 금지). counts의 `day`는 UTC 파일 날짜이므로 패널 빌드에서 `ts`(UTC) → KST 변환을 반드시 거쳐 일별로 귀속시킨다.
+- **정규화**: 카운트는 **원시 카운트 그대로**(표본은 ×24 없이, 관측 파일 수 동일하에) `log1p` 후 종목별 롤링 Z(최소 60일 이력 필요), 유니버스 횡단면 순위 z(|z|≤2.5)로 마무리. 표본과 정밀을 굳이 합칠 때는 노출량(관측 파일 수: 표본 8, 정밀 192)을 Poisson 오프셋 `log(exposure)` 또는 rate(=count/exposure)로 다룬다(×24 후 log1p 금지: `log1p(24)=3.2` vs `log1p(1)=0.69` 비비교·분산 폭발).
 
 ---
 
@@ -219,10 +233,13 @@ v5.1·v6 사전등록에서 그대로 가져온다(변경 없음).
 
 ```bash
 cd work/quant-backtest-v7
-# 1) 별칭 사전(최초 1회 / 바꾼 뒤)
+# 1) 별칭 사전(최초 1회 / 바꾼 뒤) — alias_map.json·alias_status.json 생성
+#    (별칭 규칙을 바꿨으면 기존 mentions는 재스캔 필요)
 python3 scripts/80_v7_gdelt_gkg_backfill.py --prepare-names
 
 # 2) 표본 스캔(UTC 00시, 하루 8파일=1/24) — 4샤드 병렬, 호출당 260초 예산으로 끊어 실행
+#    ※ 2026-12-24 별칭 규칙 변경으로 기존 391일은 전부 재스캔해야 한다.
+#    ※ 기존 done_sample/missing_sample·mentions_sample·counts_sample을 비운 뒤 돌린다.
 for i in 0 1 2 3; do
   python3 -u scripts/80_v7_gdelt_gkg_backfill.py --start 20150218 --end 20261224 \
     --shard $i/4 --sample-hours 0 --workers-per-day-dl 4 --parse-workers 1 --max-seconds 260 \
@@ -230,11 +247,16 @@ for i in 0 1 2 3; do
 done; wait
 # (완료 마커가 있으면 이어서 계속됨. 잔여 확인:)
 ls cache/news/backfill/done_sample | wc -l
+ls cache/news/backfill/missing_sample | wc -l   # 404 영구 결손일
 
 # 3) 전량 정밀(전 시간대 192파일/일) — 백그라운드가 유지되는 환경에서 실행
 bash scripts/81_v7_backfill_launch.sh 4     # 4샤드, 날짜별 완료 마커로 재개 가능
 ```
-- 완료 마커(`done/`, `done_sample/`)가 있어 여러 번 나눠 실행해도 중복 처리하지 않는다. 표본과 정밀은 서로 다른 완료 마커·폴더를 쓴다.
+- 완료 마커(`done/`, `done_sample/`)·결손 마커(`missing/`, `missing_sample/`)가 있어 여러 번 나눠 실행해도 중복 처리하지 않는다. 표본과 정밀은 서로 다른 완료 마커·폴더·tmp(`cache/news/tmp/{sample,precise}/<day>`)를 쓴다.
+- **파싱 오류 시**: 그날은 아무것도 쓰지 않고 완료 마커도 찍지 않는다(다음 실행에서 재시도, 깨진 zip은 지워 재다운로드).
+- **masterfilelist 캐시**: 기본 12시간 TTL(`--masterlist-ttl-h`, `--refresh-masterlists`)로 갱신하며 원자적으로 내려받는다(구 코드는 한 번 받으면 영원히 재사용).
+- **counts 재구축**: 기존 mentions가 있으면 `python3 scripts/83_v7_rebuild_counts.py --mode all`로 URL distinct 카운트를 다시 만들 수 있다(기존 counts 덮어씀). 단, 별칭 규칙 변경 이전 mentions는 오탐이 남아 있으므로 §4.2-1 결론(재스캔)을 따른다.
+- **별칭 감사**: `python3 scripts/84_v7_alias_audit.py --mode sample` → `results/v7_news_alias_audit_sample.csv`(종목별 상위/하위·사용 별칭·결측 플래그). 재스캔 후 이 감사표를 눈으로 확인한다.
 - 주의: 이 실행 환경은 셸 호출이 끝나면 자식 프로세스가 정리된다(nohup·setsid 모두 실패) → **호출을 300초 이내로 끊어 반복**해야 한다. 전량 정밀 백필은 백그라운드가 유지되는 환경(로컬 PC·서버)에서 돌리는 것을 권장.
 
 ---
@@ -249,21 +271,23 @@ cd work/quant-backtest-v7
 # 최소 구성: GDELT 증분 + Google News RSS (키 불필요)
 python3 scripts/82_v7_news_live_collect.py
 
-# 네이버 키가 금고에 준비되면(환경변수로 주입)
+# 네이버 키가 금고에 준비되면(환경변수로 주입) — 먼저 스모크 테스트(키 없으면 skip)
+python3 scripts/85_v7_naver_smoke.py --with-datalab
 export NAVER_CLIENT_ID=...      # API HUB Client ID  → X-NCP-APIGW-API-KEY-ID
 export NAVER_CLIENT_SECRET=...  # API HUB Client Secret → X-NCP-APIGW-API-KEY
 python3 scripts/82_v7_news_live_collect.py --with-datalab
 ```
 - **권장 주기**: 매일 **08:10 KST**(전날 08:00~당일 08:00분 수집) 1회. 필요하면 20:10 KST 추가(같은 스크립트; 중복은 링크·타임스탬프로 제거).
 - `--with-datalab`은 선택(DataLab 검색량 지수; 네이버 키 필요).
+- ⚠ 2026-12-24 첫 시험 수집분(`data/news_live/`, gitignore)은 구 버그(RSS `when` 미적용, 구 별칭·counts 스키마)로 오염됐다 → 새 코드로 다시 받는다.
 
 ### 8.2 각 소스 동작·한도
 | 단계 | 동작 | 한도·주의 |
 |---|---|---|
-| GDELT 증분 | state(`data/news_live/state/gdelt_state.json`)의 `last_ts` 이후 15분 파일(영문·번역판)만 받아 종목 언급 행·카운트 누적. 20분 지연분은 제외 | 1일 192파일 약 520MB~1GB 다운로드(실측 226MB/s면 수 초~수십초), 파싱 ~40초 |
-| Google News RSS | 유니버스 상위 200종목(시총순)의 국문·영문 이름으로 `when:1d` 검색(최대 400요청, 0.6초 간격) | 공식 한도 없음(비공식), 쿼리당 최대 100건 → 상한 도달 시 과소집계, 429 간헐(재시도 내장) |
-| NAVER 뉴스 검색 | 종목명으로 `sort=date`, display 100, start 1..1000 (기본 1페이지) | 하루 25,000회(전체 검색 API 합산), 날짜 필터 없음 → 오늘 이후만. 키 없으면 자동 건너뜀 |
-| NAVER DataLab 트렌드 | 4종목 + 기준 '코스피' 5그룹으로 일간 ratio 조회(206콜/일) | 월 50,000회, ratio는 요청 내 최댓값 100 상댓값(기준 키워드 병기로 비교 가능하게 함) |
+| GDELT 증분 | state(`data/news_live/state/gdelt_state.json`)의 `last_ts` 이후 15분 파일(영문·번역판)만 받아 종목 언급 행 누적, counts는 mentions에서 URL distinct로 재계산해 덮어씀(멱등). 20분 지연분은 제외 | 1일 192파일 약 520MB~1GB 다운로드(실측 226MB/s면 수 초~수십초), 파싱 ~40초. **`last_ts`는 모든 파일이 성공한 ts의 연속 구간까지만 전진**(실패 ts가 있으면 그 이전에서 멈춰 다음 실행에 재시도 → 실패 구간 영구 누락 방지). 언급 0건인 성공일도 빈 parquet을 남겨 '관측된 0건' 기록 |
+| Google News RSS | 유니버스 상위 200종목(시총순)의 국문·영문 이름으로 `"종목명" when:1d` 검색(최대 400요청, 0.6초 간격) | 공식 한도 없음(비공식), 쿼리당 최대 100건 → 상한 도달 시 과소집계, 429 간헐(재시도 내장). 구 코드의 `q="종목명 1d"`(검색어 1d) 버그 수정 → `when:1d` 연산자 |
+| NAVER 뉴스 검색 | 종목명으로 `sort=date`, display 100, start 1..1000 (기본 1페이지) | 하루 25,000회(전체 검색 API 합산), 날짜 필터 없음 → 오늘 이후만. 키 없으면 자동 건너뜀. `naver_max_stocks`는 **시총순** 상위 N. **엔드포인트·`format=json` 파라미터 미검증(TODO)** → 키 발급 후 `scripts/85_v7_naver_smoke.py` 1콜 스모크 테스트 통과 전에는 "동작한다"고 쓰지 않는다 |
+| NAVER DataLab 트렌드 | 4종목 + 기준 '코스피' 5그룹으로 일간 ratio 조회(206콜/일). **수집 날짜 기본 T-1(전일 확정값)**=`--datalab-date`; 당일 장중 미완성 ratio는 쓰지 않는다. `ratio_norm=ratio/bench_ratio`, `bench_ratio<5`면 결측(None) | 월 50,000회, ratio는 요청 내 최댓값 100 상댓값(기준 키워드 병기로 비교). 같은 날짜 재수집은 마지막 값으로 대체(`keep=last`). 경로 미검증(TODO, 스모크 테스트 대상) |
 
 ### 8.3 왜 매일 쌓나 (분기 리밸런스와의 관계)
 - 공식 신호는 분기 말 sd 기준이지만, **sd 시점의 대상일까지 매일 누적해 두면** 피처 계산 시점을 sd−1일로 자를 수 있어 룩어헤드가 구조적으로 차단된다.
@@ -284,21 +308,26 @@ python3 scripts/82_v7_news_live_collect.py --with-datalab
 ## 9. 리스크와 한계 (명시)
 1. **무료 전 기간 소스는 GDELT 하나**: 커버리지·매칭 오탐·번역 언어 품질이 피처 품질을 좌우한다. 빅카인즈 수준의 국내 뉴스 전량은 유료(약 129만 원/월~) 또는 수동(약관상 자동수집 금지)뿐이다.
 2. **커버리지 편중**: 해외 영문 보도는 대형주에 몰려 있다(Apple 1,732/일 vs Samsung Electronics 39/일 vs 중소형 0~4/일). 일별 Z는 노이즈가 크므로 30일 Z·급증 더미를 주로 보고, 소형주는 결측(중립) 처리된다.
-3. **표본 스캔 편향**: 현재 확보분은 UTC 00시(1/24) 표본 → 하루 중 특정 시간대만 관측. 30일 합 기준으로는 쓸 수 있으나 정밀 백필 전에는 7일 Z를 신뢰하지 않는다.
+3. **표본 스캔 편향**: UTC 00시(1/24) 표본은 한국 오전·미국 저녁 보도가 과대, 유럽 야간이 과소(§4.2). 매일 같은 시각이라도 요일·이벤트 상호작용으로 일별 Z가 중립이라는 보장은 없다. 표본 카운트는 ×24로 확대하지 않는다(§5). 7일 Z는 정밀 백필 전에는 신뢰하지 않는다.
 4. **수집 규모**: 전량 정밀 7.20TB·810,802파일(다운로드 8.7h + 파싱 3~5h), 표본 전 기간 약 2시간. 이 환경에서는 백그라운드가 안 돼 끊어 실행 필요.
-5. **별칭 한계**: 2글자 한국어 이름 제외(60여 종목), 동일 브랜드 복수 종목 중복 카운트, 영문 이름의 그룹 약칭 오탐(블록리스트로 완화).
-6. **GDELT DOC API 불안정(429)** → DOC API 기반 대량 쿼리는 채택하지 않음.
-7. **탐색량(DSR)**: 뉴스 신호 수·변형 수를 N에 가산해 기록한다.
+5. **별칭 한계**: 2글자 한국어 이름 제외(72종목, `kr_alias=false` → n_ko/n_all 결측), 동일 브랜드 복수 종목 중복 카운트, 매체·URL 제외로 본문 엔티티가 추출되지 않은 기사는 놓칠 수 있음, 신디케이션 중복(다른 URL 같은 본문)은 URL distinct로 못 거름.
+6. **사명 변경 시점(look-ahead)**: 현재 종목명·현재 DART 영문명을 2015년까지 소급 적용 → 사명 변경 종목은 과거 기사를 놓치고, 미래 이름으로 과거를 매칭하는 가벼운 룩어헤드가 남는다(무료 PIT 사명 이력 부재).
+7. **별칭 규칙 변경으로 기존 표본 무효**: 2026-12-24 P0/P1 수정 전 스캔한 391일 mentions는 구 규칙(매체·URL 포함, 구 별칭 사전) 결과라 재스캔 전까지 피처 빌드에 쓸 수 없다(§4.2-1).
+8. **GDELT DOC API 불안정(429)** → DOC API 기반 대량 쿼리는 채택하지 않음.
+9. **NAVER API HUB·DataLab 경로·파라미터 미검증** → `scripts/85_v7_naver_smoke.py` 스모크 테스트 전에는 동작 보장 없음(키 없으면 skip).
+10. **탐색량(DSR)**: 뉴스 신호 수·변형 수를 N에 가산해 기록. IC에서 본 피처 전부를 N에 넣는다.
+11. **남은 P2(이번 미반영)**: 하루치 zip 통째 메모리 적재(스트리밍 미적용), 피처 11개×구간 2개 IC 탐색량 세분화, 패널 빌드 단계의 KST 변환 구현(스크립트 미작성).
 
 ---
 
 ## 10. 다음 단계 (순서)
-1. **표본 스캔 완료**(약 2시간; 4샤드, `--max-seconds 260` 반복) 또는 정밀 백필(백그라운드 유지 환경에서 `scripts/81`).
-2. **일별 패널 빌드** 스크립트: `mentions*` → 종목×일 카운트(`n_en`,`n_ko`,`n_all`, tone 평균) → 표본 스케일 적용 → SD 시점 7/30일 Z·급증·감성·결합 피처(`results/v7_news_features_*.parquet`).
-3. **IC 선행 진단**(§6.1) → `results/v7_news_ic_*.csv` 보고. 유의한 피처가 없으면 여기서 중단(사전등록 취지).
-4. IC 유의 시 **사전등록 문서 커밋 → 백테스트 3변형 → 승격 판정(§6.3)**.
-5. **라이브 수집 예약 등록**(main): 매일 08:10 KST `scripts/82_v7_news_live_collect.py`; 네이버 키 발급 후 `--with-datalab` + env 주입.
-6. 뉴스 피처의 v6 병합 후 재검증(기준선·규칙 동일).
+1. **별칭 규칙 확정·표본 재스캔**: 새 별칭 사전으로 391일(+시험 2일) 표본 재스캔(약 15~20분, §7 명령) → `scripts/84_v7_alias_audit.py --mode sample`로 상위/하위 오탐 눈으로 확인.
+2. **표본 스캔 완료**(약 2시간; 4샤드, `--max-seconds 260` 반복) 또는 정밀 백필(백그라운드 유지 환경에서 `scripts/81`).
+3. **일별 패널 빌드** 스크립트: `mentions*`/`counts*` → 종목×일 기사 수(`n_en`,`n_ko`,`n_all`, tone 평균; ts→KST 귀속; `kr_alias=false` 결측 처리; 표본은 원시 카운트 그대로) → SD 시점 7/30일 Z·급증·감성·결합 피처(`results/v7_news_features_*.parquet`).
+4. **IC 선행 진단**(§6.1) → `results/v7_news_ic_*.csv` 보고. 유의한 피처가 없으면 여기서 중단(사전등록 취지).
+5. IC 유의 시 **사전등록 문서 커밋 → 백테스트 3변형 → 승격 판정(§6.3)**.
+6. **라이브 수집 예약 등록**(main): 매일 08:10 KST `scripts/82_v7_news_live_collect.py`; 네이버 키 발급 후 `scripts/85_v7_naver_smoke.py` 1콜 검증 → `--with-datalab` + env 주입.
+7. 뉴스 피처의 v6 병합 후 재검증(기준선·규칙 동일).
 
 ---
 
@@ -307,9 +336,14 @@ python3 scripts/82_v7_news_live_collect.py --with-datalab
 - `results/v7_news_source_comparison.csv` — 소스 비교표(18행, 출처·확인일)
 - `results/v7_news_probe.csv` — 소스 접근성 프로브 실측 로그(GDELT DOC 429/200, 원본 파일 HEAD, Google RSS, Alpha Vantage, Naver 401)
 - `results/v7_news_gdelt_gkg_day_sample_2024-01-02.csv` — 하루 전 시간대 표본(영문+번역) 언급 수
+- `results/v7_news_alias_audit_sample.csv`, `results/v7_news_alias_audit_precise.csv` — 별칭 매칭 감사(종목별 상위/하위·별칭 상태; 구 규칙 스캔분)
 - `scripts/78_v7_news_source_probe.py` — 프로브 스크립트
 - `scripts/79_v7_gdelt_gkg_day_scan.py` — GKG 하루치 키워드 스캔(간단 버전)
-- `scripts/80_v7_gdelt_gkg_backfill.py` — 824종목 별칭 매칭·백필(정밀/표본, 재개 가능)
+- `scripts/80_v7_gdelt_gkg_backfill.py` — 824종목 별칭 매칭·백필(정밀/표본, 재개 가능; 리뷰 P0·P1 반영)
 - `scripts/81_v7_backfill_launch.sh` — 정밀 백필 4샤드 런처
-- `scripts/82_v7_news_live_collect.py` — 라이브 수집(GDELT 증분 + Google RSS + NAVER 뉴스/DataLab)
+- `scripts/82_v7_news_live_collect.py` — 라이브 수집(GDELT 증분 + Google RSS + NAVER 뉴스/DataLab; 리뷰 P0·P1 반영)
+- `scripts/83_v7_rebuild_counts.py` — mentions에서 counts(URL distinct) 재구축
+- `scripts/84_v7_alias_audit.py` — 별칭 매칭 감사 리포트
+- `scripts/85_v7_naver_smoke.py` — NAVER API HUB 1콜 스모크 테스트(키 없으면 skip)
+- `tests/test_v7_news_pipeline.py` — 리뷰 반영 단위 테스트 10종
 - 캐시(커밋 안 함): `work/quant-backtest-v7/cache/news/…`, `data/news_live/…`

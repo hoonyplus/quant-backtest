@@ -4,7 +4,8 @@
 수집 소스 (전부 무료; GDELT·Google News RSS는 키 없이 동작)
   1) GDELT 2.0 GKG (영문 + 번역판) 증분: 마지막 처리 시각 이후 15분 파일만 받아
      KOSPI 유니버스 824종목 언급 행과 종목×일 카운트를 data/news_live/ 에 누적.
-  2) Google News RSS: 유니버스 상위 N종목(기본 200)의 국문·영문 검색 결과(최근 1일).
+  2) Google News RSS: 유니버스 상위 N종목(기본 200)의 국문·영문 검색 결과(최근 1일,
+     쿼리 연산자 `when:1d`).
   3) Naver 뉴스 검색 API (NAVER API HUB): 종목명으로 최근 기사 검색.
      환경변수 NAVER_CLIENT_ID / NAVER_CLIENT_SECRET 필요(없으면 자동 건너뜀).
   4) (선택) Naver DataLab 검색어 트렌드 API: 종목명 검색량 지수(기준 키워드 병기).
@@ -20,8 +21,15 @@
     *날짜 필터가 없어* 과거 백필 불가 · 오늘 이후 수집 전용.
   - Naver 검색어 트렌드: 월 50,000회(한시적 무료). 2016-01-01부터 조회 가능하나
     응답 ratio는 같은 요청 안에서 최댓값=100인 상댓값 → 기준 키워드(코스피)를 항상 함께 요청.
+    **당일 ratio는 장중 미완성 값이므로 수집 대상 날짜는 기본 T-1(전일 확정값)으로 한다.**
+    bench_ratio가 너무 작으면(< DATALAB_MIN_BENCH_RATIO) ratio_norm을 결측(None)으로 둔다.
   - GDELT GKG: 15분 파일, 파일 공개까지 수 분 지연 → 20분 전까지의 파일만 처리.
   - Google News RSS: 공식 한도 없음(비공식), 쿼리당 최대 100건 → 상한 도달 시 과소집계.
+
+★ 미검증 항목 (TODO): NAVER API HUB의 뉴스 검색 경로(`/search/v1/news`)·DataLab 경로
+  (`/search-trend/v1/search`)·파라미터(`format=json` 등)는 키가 없어 실제 호출로 검증하지 못했다.
+  키 발급 후 `python3 scripts/85_v7_naver_smoke.py`로 1콜 스모크 테스트를 먼저 통과시킨 뒤에만
+  "동작한다"고 간주한다(스크립트는 키가 없으면 skipped로 정상 종료).
 
 사용 예 (권장 주기: 매일 08:10 KST 1회, 필요 시 20:10 KST 추가)
   python3 scripts/82_v7_news_live_collect.py
@@ -38,11 +46,12 @@ import os
 import re
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 from collections import defaultdict
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 import pyarrow as pa
 import pyarrow.parquet as pq
@@ -56,6 +65,8 @@ UTC = dt.timezone.utc
 
 NAVER_HUB_BASE = "https://naverapihub.apigw.ntruss.com"
 NAVER_LEGACY_BASE = "https://openapi.naver.com"
+# DataLab ratio 정규화 최소 bench ratio(이보다 작으면 나눗셈 불안정 → 결측)
+DATALAB_MIN_BENCH_RATIO = 5.0
 
 
 def load_backfill_module():
@@ -75,29 +86,88 @@ def ensure_dirs():
         os.makedirs(os.path.join(LIVE, sub), exist_ok=True)
 
 
-def append_parquet(path: str, table: pa.Table, keys: list[str]):
-    """같은 날 파일이 있으면 합쳐서(중복 제거) 저장."""
+def append_parquet(path: str, table: pa.Table, keys: list[str], keep: str = "first"):
+    """같은 날 파일이 있으면 합쳐서(키 기반 중복 제거) 원자적으로 저장.
+
+    keep='first'면 먼저 들어온 행 유지, 'last'면 나중 행으로 대체.
+    keys가 비어 있으면 중복 제거 없이 합친다(카운트는 mentions에서 재계산해 덮어쓴다).
+    """
     if os.path.exists(path):
         old = pq.read_table(path)
+        if old.schema != table.schema:
+            # 구버전 스키마(예: alias/day 컬럼 없는 라이브 시험분) 호환: 새 스키마 기준으로 누락 컬럼을 채우고 순서 맞춤
+            import pyarrow.compute as pc
+            n_old = old.num_rows
+            cols = {}
+            for f in table.schema:
+                if f.name in old.column_names:
+                    c = old[f.name]
+                    cols[f.name] = c.cast(f.type) if c.type != f.type else c
+                else:
+                    if pa.types.is_string(f.type):
+                        cols[f.name] = pa.array([""] * n_old, pa.string())
+                    else:
+                        cols[f.name] = pa.nulls(n_old, f.type)
+            old = pa.table(cols, schema=table.schema)
         table = pa.concat_tables([old, table])
-    if keys:
-        import pyarrow.compute as pc
-        # 중복 제거(마지막 값 우선이 아니라 첫 값 유지)
-        seen = set()
-        mask = []
+    if keys and table.num_rows:
         cols = [table[c].to_pylist() for c in keys]
+        idx = {}
+        mask = [True] * table.num_rows
         for i in range(table.num_rows):
             k = tuple(col[i] for col in cols)
-            if k in seen:
-                mask.append(False)
+            if k in idx:
+                if keep == "last":
+                    mask[idx[k]] = False
+                    idx[k] = i
+                else:
+                    mask[i] = False
             else:
-                seen.add(k)
-                mask.append(True)
+                idx[k] = i
         table = table.filter(pa.array(mask, type=pa.bool_()))
-    pq.write_table(table, path, compression="zstd")
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    tmp = f"{path}.tmp.{os.getpid()}"
+    pq.write_table(table, tmp, compression="zstd")
+    os.replace(tmp, path)
+
+
+def build_rss_query(query: str, when: str = "1d") -> str:
+    """Google News RSS 검색어. 최근 기간 필터는 `when:1d` 연산자로 붙여야 한다.
+
+    (기존 `q=f"{query} {when}"`는 '1d'가 일반 검색어로 들어가 최근 1일 필터가 적용되지 않았다.)
+    """
+    q = (query or "").strip()
+    w = (when or "").strip()
+    if not w:
+        return q
+    if not re.match(r"^(?:\d+[hdwmy]|\d+d)$", w):
+        raise ValueError(f"invalid Google News when operator: {w!r}")
+    if not q.startswith("\"") and " " in q and not q.startswith("when:"):
+        q = f'"{q}"'
+    return f"{q} when:{w}"
 
 
 # ---------------------------------------------------------------- GDELT
+def compute_last_ts_advance(last_ts: str, ordered_results: list[tuple[str, bool]]) -> tuple[str, str | None]:
+    """성공한 파일의 '연속 구간'까지만 last_ts를 전진시킨다.
+
+    ordered_results: ts 오름차순 [(ts, all_files_ok), ...].
+    실패 ts를 만나면 그 지점에서 멈추고(last_ts는 직전 성공 ts 유지), 그 이후 성공은 반영하지 않는다
+    (다음 실행에서 실패 ts부터 다시 받아 빈 구간을 영구 누락하지 않게).
+    """
+    cur = last_ts
+    failed = None
+    for ts, ok in ordered_results:
+        if ts <= cur:
+            continue
+        if ok:
+            cur = ts
+        else:
+            failed = ts
+            break
+    return cur, failed
+
+
 def collect_gdelt(args, log):
     bf = load_backfill_module()
     os.makedirs(os.path.join(CACHE, "backfill"), exist_ok=True)
@@ -119,10 +189,10 @@ def collect_gdelt(args, log):
         for ts, kind in lst:
             if last_ts < ts <= cutoff:
                 files.append((day, ts, kind))
-    files.sort()
+    files.sort(key=lambda x: (x[1], x[2]))
     log(f"[gdelt] window {last_ts} .. {cutoff} files={len(files)}")
     if not files:
-        return {"gdelt_files": 0, "gdelt_mentions": 0}
+        return {"gdelt_files": 0, "gdelt_mentions": 0, "gdelt_last_ts": last_ts, "gdelt_failed_ts": None}
     krpat = os.path.join(CACHE, "backfill", "kr_alias.txt")
     enpat = os.path.join(CACHE, "backfill", "en_alias.txt")
     tmp = os.path.join(CACHE, "tmp_live")
@@ -132,63 +202,78 @@ def collect_gdelt(args, log):
         by_d[day].append((ts, kind))
     n_files = 0
     n_rows = 0
-    max_ts_done = last_ts
+    ts_ok: dict[str, bool] = {}
     for day, lst in sorted(by_d.items()):
-        paths = []
+        # 1) 다운로드 — 파일별 (ts, kind, path, err)
+        dl_results = []
         with ThreadPoolExecutor(max_workers=args.dl_workers) as ex:
-            futs = [ex.submit(bf.download_one, ts, kind, tmp) for ts, kind in lst]
-            for fu in futs:
-                p, size, err = fu.result()
+            fut_map = {ex.submit(bf.download_one, ts, kind, tmp): (ts, kind) for ts, kind in lst}
+            for fu in as_completed(fut_map):
+                ts, kind = fut_map[fu]
+                try:
+                    p, size, err = fu.result()
+                except Exception as e:  # noqa: BLE001
+                    p, size, err = "", 0, str(e)
                 if err or size == 0:
-                    log(f"[gdelt] download error for a file in {day}: {err}")
-                else:
-                    paths.append((p, "tr" if ".tr." in p else "en"))
+                    log(f"[gdelt] download error {ts} {kind}: {err}")
+                dl_results.append((ts, kind, p, err if (err or size == 0) else None))
+        # 2) 파싱 — ts별로 모든 kind가 성공해야 그 ts를 성공으로 간주
         rows = []
-        counts = defaultdict(int)
-        for p, kind in paths:
-            rr, cs, total, ko, err = bf.parse_file(p, kind, matcher, krpat, enpat)
+        day_mentions = []
+        for ts, kind, p, err in dl_results:
             if err:
-                log(f"[gdelt] parse error {os.path.basename(p)}: {err}")
+                ts_ok[ts] = False
+                continue
+            rr, total, ko, perr = bf.parse_file(p, kind, matcher, krpat, enpat)
+            if perr:
+                log(f"[gdelt] parse error {os.path.basename(p)}: {perr}")
+                ts_ok[ts] = False
+                try:
+                    os.remove(p)     # 깨진 파일은 지워 다음 실행에서 다시 받게
+                except OSError:
+                    pass
                 continue
             rows.extend(rr)
-            for c in cs:
-                counts[c] += 1
+            day_mentions.append(ts)
             n_files += 1
-            # 성공한 파일만 반영하도록 ts는 여기서 갱신하지 않고, 아래에서 day 단위로 갱신
             try:
                 os.remove(p)
             except OSError:
                 pass
-        if rows:
-            tab = pa.table({
-                "ts": pa.array([r[0] for r in rows], pa.string()),
-                "kind": pa.array([r[1] for r in rows], pa.string()),
-                "lang": pa.array([r[2] for r in rows], pa.string()),
-                "code": pa.array([r[3] for r in rows], pa.string()),
-                "source": pa.array([r[4] for r in rows], pa.string()),
-                "url": pa.array([r[5] for r in rows], pa.string()),
-                "tone": pa.array([r[6] for r in rows], pa.float64()),
-                "themes": pa.array([r[7] for r in rows], pa.string()),
-                "title": pa.array([r[8] for r in rows], pa.string()),
-            })
-            append_parquet(os.path.join(LIVE, "mentions", f"{day}.parquet"), tab, ["ts", "kind", "code", "url"])
+        # ts별 성공 판정: 그 ts에 속한 모든 파일이 오류 없이 파싱됐을 때만 True
+        by_ts = defaultdict(list)
+        for ts, kind, p, err in dl_results:
+            by_ts[ts].append((kind, err))
+        for ts, items in by_ts.items():
+            ts_ok[ts] = all(e is None for _, e in items) and ts in day_mentions
+        # 3) 그날 mentions 병합(키 멱등) 후 counts를 mentions에서 재계산해 덮어쓴다(멱등)
+        mpath = os.path.join(LIVE, "mentions", f"{day}.parquet")
+        cpath = os.path.join(LIVE, "counts", f"{day}.parquet")
+        if day_mentions:
+            # 언급 0건인 성공일도 빈 parquet을 남겨 '관측된 0건'임을 기록한다
+            tab = bf.mentions_table(rows)
+            append_parquet(mpath, tab, ["ts", "kind", "code", "url"], keep="first")
             n_rows += len(rows)
-        if counts:
-            ctab = pa.table({"code": pa.array(list(counts.keys()), pa.string()),
-                             "n_articles": pa.array(list(counts.values()), pa.int32())})
-            append_parquet(os.path.join(LIVE, "counts", f"{day}.parquet"), ctab, [])
-        max_ts_done = max(max_ts_done, max(ts for ts, _ in lst))
-        state["last_ts"] = max_ts_done
-        state["updated"] = now_kst().isoformat(timespec="seconds")
-        json.dump(state, open(state_p, "w"))
-    log(f"[gdelt] files={n_files} mention_rows={n_rows} last_ts={max_ts_done}")
-    return {"gdelt_files": n_files, "gdelt_mentions": n_rows, "gdelt_last_ts": max_ts_done}
+        if os.path.exists(mpath):
+            bf.rebuild_counts_from_mentions(mpath, cpath)
+        # state는 연속 성공 구간까지만 전진(아래에서 일괄 계산)
+        state["attempted_day"] = day
+    ordered = [(ts, ts_ok.get(ts, False)) for ts in sorted(ts_ok)]
+    new_last, failed_ts = compute_last_ts_advance(last_ts, ordered)
+    state["last_ts"] = new_last
+    state["last_failed_ts"] = failed_ts
+    state["updated"] = now_kst().isoformat(timespec="seconds")
+    bf._atomic_write_json(state_p, state)
+    log(f"[gdelt] files={n_files} mention_rows={n_rows} last_ts={new_last} failed_ts={failed_ts}")
+    return {"gdelt_files": n_files, "gdelt_mentions": n_rows,
+            "gdelt_last_ts": new_last, "gdelt_failed_ts": failed_ts}
 
 
 # ---------------------------------------------------------------- Google News RSS
 def fetch_rss(query: str, hl: str, gl: str, ceid: str, when: str = "1d"):
+    """Google News RSS 검색. query는 인용부호 포함 문자열, when은 '1d' 등."""
     url = "https://news.google.com/rss/search?" + urllib.parse.urlencode(
-        {"q": f"{query} {when}", "hl": hl, "gl": gl, "ceid": ceid}
+        {"q": build_rss_query(query, when), "hl": hl, "gl": gl, "ceid": ceid}
     )
     req = urllib.request.Request(url, headers={"User-Agent": UA})
     with urllib.request.urlopen(req, timeout=25) as r:
@@ -221,7 +306,7 @@ def collect_rss(args, log):
         en = alias_map.get(code, {}).get("en") or []
         if en:
             tasks.append((code, en[0], "en"))
-    log(f"[rss] stocks={len(uni)} queries={len(tasks)}")
+    log(f"[rss] stocks={len(uni)} queries={len(tasks)} when=1d")
     rows = []
     errs = 0
     for code, q, lang in tasks:
@@ -257,7 +342,7 @@ def collect_rss(args, log):
             "pubDate": pa.array([r[5] for r in rows], pa.string()),
             "source": pa.array([r[6] for r in rows], pa.string()),
         })
-        append_parquet(os.path.join(LIVE, "rss", f"{day}.parquet"), tab, ["code", "link"])
+        append_parquet(os.path.join(LIVE, "rss", f"{day}.parquet"), tab, ["code", "link"], keep="last")
     log(f"[rss] rows={len(rows)} errors={errs}")
     return {"rss_rows": len(rows), "rss_errors": errs}
 
@@ -273,18 +358,33 @@ def naver_headers(mode: str):
     return {"X-NCP-APIGW-API-KEY-ID": cid, "X-NCP-APIGW-API-KEY": csec}, NAVER_HUB_BASE
 
 
+def load_universe_by_mcap():
+    """유니버스 → [(code, name, marketValue_100m_krw)] 시총 내림차순."""
+    uni = []
+    with open(os.path.join(ROOT, "data", "universe_kospi_common.csv"), encoding="utf-8-sig") as f:
+        for r in csv.DictReader(f):
+            try:
+                mv = float(r.get("marketValue_100m_krw") or 0)
+            except ValueError:
+                mv = 0.0
+            uni.append((r["code"], r["name"], mv))
+    uni.sort(key=lambda x: -x[2])
+    return uni
+
+
 def collect_naver(args, log):
     mode = "legacy" if os.environ.get("NAVER_LEGACY") == "1" else "hub"
     headers, base = naver_headers(mode)
     if headers is None:
         log("[naver] NAVER_CLIENT_ID / NAVER_CLIENT_SECRET 이 없어 건너뜀")
         return {"naver_status": "skipped_no_env", "naver_rows": 0}
+    # TODO(unverified): NAVER API HUB 뉴스 검색 엔드포인트(/search/v1/news)와 파라미터(format 등)는
+    #   키 발급 전이라 실제 호출로 검증되지 않았다. scripts/85_v7_naver_smoke.py 스모크 테스트 통과 후 사용.
     path = "/v1/search/news.json" if mode == "legacy" else "/search/v1/news"
-    with open(os.path.join(ROOT, "data", "universe_kospi_common.csv"), encoding="utf-8-sig") as f:
-        uni = [(r["code"], r["name"]) for r in csv.DictReader(f)]
+    uni = [(c, n) for c, n, _ in load_universe_by_mcap()]
     if args.naver_max_stocks > 0:
-        uni = uni[: args.naver_max_stocks]
-    log(f"[naver] mode={mode} stocks={len(uni)} pages={args.naver_pages}")
+        uni = uni[: args.naver_max_stocks]     # 시총 상위 N (유니버스 파일 순서가 아니라 시총순)
+    log(f"[naver] mode={mode} stocks={len(uni)} pages={args.naver_pages} (endpoint unverified until smoke test)")
     rows = []
     errors = 0
     calls = 0
@@ -294,6 +394,7 @@ def collect_naver(args, log):
             q = urllib.parse.urlencode({"query": name, "display": 100, "start": start,
                                         "sort": "date", "format": "json"})
             url = f"{base}{path}?{q}"
+            j = None
             for attempt in range(2):
                 try:
                     req = urllib.request.Request(url, headers={**headers, "User-Agent": UA})
@@ -317,6 +418,10 @@ def collect_naver(args, log):
                     break
             if not j:
                 break
+            if "items" not in j:
+                errors += 1
+                log(f"[naver] unexpected response keys for {code}: {list(j)[:5]}")
+                break
             items = j.get("items", [])
             for it in items:
                 rows.append((code, name, it.get("title", ""), it.get("originallink", ""),
@@ -324,7 +429,7 @@ def collect_naver(args, log):
             if len(items) < 100:
                 break
             time.sleep(0.05)
-        if calls % 200 == 0:
+        if calls and calls % 200 == 0:
             log(f"[naver] progress calls={calls} rows={len(rows)}")
     day = args.date
     if rows:
@@ -337,9 +442,23 @@ def collect_naver(args, log):
             "description": pa.array([r[5] for r in rows], pa.string()),
             "pubDate": pa.array([r[6] for r in rows], pa.string()),
         })
-        append_parquet(os.path.join(LIVE, "naver", f"{day}.parquet"), tab, ["code", "link"])
+        append_parquet(os.path.join(LIVE, "naver", f"{day}.parquet"), tab, ["code", "link"], keep="last")
     log(f"[naver] calls={calls} rows={len(rows)} errors={errors}")
     return {"naver_rows": len(rows), "naver_calls": calls, "naver_errors": errors, "naver_status": "ok"}
+
+
+def norm_ratio(ratio, bench, min_bench: float = DATALAB_MIN_BENCH_RATIO):
+    """DataLab ratio 정규화: ratio / bench. bench가 0·미세값이면 결측(None)."""
+    if ratio is None or bench is None:
+        return None
+    try:
+        r = float(ratio)
+        b = float(bench)
+    except (TypeError, ValueError):
+        return None
+    if b < min_bench:
+        return None
+    return r / b
 
 
 def collect_datalab(args, log):
@@ -348,12 +467,14 @@ def collect_datalab(args, log):
     if headers is None:
         log("[datalab] 키가 없어 건너뜀")
         return {"datalab_status": "skipped_no_env", "datalab_rows": 0}
-    with open(os.path.join(ROOT, "data", "universe_kospi_common.csv"), encoding="utf-8-sig") as f:
-        uni = [(r["code"], r["name"]) for r in csv.DictReader(f)]
+    # TODO(unverified): API HUB DataLab 경로(/search-trend/v1/search)는 키 발급 후 스모크 테스트로 확인 필요.
+    uni = [(c, n) for c, n, _ in load_universe_by_mcap()]
     if args.naver_max_stocks > 0:
         uni = uni[: args.naver_max_stocks]
     url = (base + "/v1/datalab/search") if mode == "legacy" else (base + "/search-trend/v1/search")
-    day = dt.datetime.strptime(args.date, "%Y%m%d").strftime("%Y-%m-%d")
+    # 당일 ratio는 장중 미완성 → 기본 T-1(전일 확정값) 수집
+    ddate = getattr(args, "datalab_date", "") or (now_kst() - dt.timedelta(days=1)).strftime("%Y%m%d")
+    day = dt.datetime.strptime(ddate, "%Y%m%d").strftime("%Y-%m-%d")
     rows = []
     calls = 0
     errs = 0
@@ -372,7 +493,8 @@ def collect_datalab(args, log):
             res = {x["title"]: (x.get("data") or [{}])[0].get("ratio") for x in j.get("results", [])}
             bench = res.get("__KOSPI__")
             for c, n in chunk:
-                rows.append((c, n, day, res.get(c), bench))
+                ratio = res.get(c)
+                rows.append((c, n, day, ratio, bench, norm_ratio(ratio, bench)))
         except Exception as e:  # noqa: BLE001
             errs += 1
             log(f"[datalab] error chunk {i}: {e}")
@@ -385,15 +507,21 @@ def collect_datalab(args, log):
             "date": pa.array([r[2] for r in rows], pa.string()),
             "ratio": pa.array([r[3] for r in rows], pa.float64()),
             "bench_ratio": pa.array([r[4] for r in rows], pa.float64()),
+            "ratio_norm": pa.array([r[5] for r in rows], pa.float64()),
         })
-        append_parquet(os.path.join(LIVE, "datalab", f"{args.date}.parquet"), tab, ["code", "date"])
-    log(f"[datalab] calls={calls} rows={len(rows)} errors={errs}")
-    return {"datalab_rows": len(rows), "datalab_calls": calls, "datalab_errors": errs, "datalab_status": "ok"}
+        # 같은 날짜 재수집 시 나중(더 확정된) 값으로 대체
+        append_parquet(os.path.join(LIVE, "datalab", f"{ddate}.parquet"), tab, ["code", "date"], keep="last")
+    log(f"[datalab] date={day} calls={calls} rows={len(rows)} errors={errs}")
+    return {"datalab_rows": len(rows), "datalab_calls": calls, "datalab_errors": errs,
+            "datalab_status": "ok", "datalab_date": ddate}
 
 
 def main():
+    yesterday = (now_kst() - dt.timedelta(days=1)).strftime("%Y%m%d")
     ap = argparse.ArgumentParser()
     ap.add_argument("--date", default=now_kst().strftime("%Y%m%d"))
+    ap.add_argument("--datalab-date", default=yesterday,
+                    help="DataLab 수집 날짜(YYYYMMDD). 기본 전일(T-1 확정값)")
     ap.add_argument("--gdelt-hours", type=int, default=26)
     ap.add_argument("--gdelt-lag-min", type=int, default=20)
     ap.add_argument("--dl-workers", type=int, default=12)
@@ -418,7 +546,8 @@ def main():
         lf.write(s + "\n")
         lf.flush()
 
-    summary = {"date": args.date, "started": now_kst().isoformat(timespec="seconds")}
+    summary = {"date": args.date, "started": now_kst().isoformat(timespec="seconds"),
+               "schema_version": 2}
     if not args.no_gdelt:
         summary.update(collect_gdelt(args, log))
     if not args.no_rss:
@@ -428,7 +557,8 @@ def main():
     if args.with_datalab and not args.no_datalab:
         summary.update(collect_datalab(args, log))
     summary["finished"] = now_kst().isoformat(timespec="seconds")
-    json.dump(summary, open(os.path.join(LIVE, "state", f"manifest_{args.date}.json"), "w"), ensure_ascii=False, indent=1)
+    json.dump(summary, open(os.path.join(LIVE, "state", f"manifest_{args.date}.json"), "w"),
+              ensure_ascii=False, indent=1)
     log(f"[done] {summary}")
     lf.close()
 
