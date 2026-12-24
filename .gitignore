@@ -42,3 +42,6 @@ results/v4_*_nav.csv
 # v5: OpenDART 원시 캐시·파생 패널(재생성 가능, 수십 MB) 및 대용량 NAV
 data/opendart/
 results/v5_nav_*.csv
+
+# v7: 뉴스 라이브 수집 산출물·캐시
+data/news_live/
