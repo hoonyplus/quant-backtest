@@ -1,0 +1,6 @@
+strategy,oos_sharpe_gain,oos_cagr_diff_pp,oos_mdd_diff_pp,c1_sharpe_plus002,c2_oos_cagr_ge,c2_oos_mdd_ok,c3_1624_ge,c4_stress_ok,c5_boot_p_ge_base,c6_holdout_plus002,c7_paired_p_ge_090,paired_p_diff_gt0,paired_diff_ann_pp,PROMOTE
+V_screen20_v6,0.05968295926699052,1.6035303995857841,-1.5700846487505804,True,True,False,False,True,True,True,False,0.729,1.2631451176619841,False
+V_screen30_v6,0.11040096292579016,2.3013475142416473,-0.9419357360549108,True,True,False,True,True,True,True,False,0.758,1.5979580400053455,False
+Dn_excl180,0.011650121101888122,0.18839389577374188,-0.49269395232358626,False,True,False,False,False,False,False,False,0.2625,0.04304280344096245,False
+Dn_pen180,-0.014647815741359649,-0.4213880061373576,-0.22700496929056735,False,False,False,False,False,False,False,False,0.0105,-0.3815863615979147,False
+V30_Dn_pen180,0.11389540654161345,2.333312795027398,-0.8527837045241959,True,True,False,True,True,True,True,False,0.7565,1.6071410526977459,False

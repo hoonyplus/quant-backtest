@@ -45,3 +45,6 @@ results/v5_nav_*.csv
 
 # v6: 대용량 NAV 파일
 results/v6_nav_*.csv
+
+# v6: 중간 캐시(재생성 가능)
+results/v6_cache/
