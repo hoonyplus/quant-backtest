@@ -1,0 +1,5 @@
+strategy,freq,oos_sharpe_gain,oos_cagr_diff_pp,oos_mdd_diff_pp,c1_sharpe_plus002,c2_oos_cagr_ge,c2_oos_mdd_ok,c3_1624_ge,c4_stress_ok,c5_boot_p_ge_base,c6_holdout_plus002,c7_paired_p_ge_090,paired_p_diff_gt0,paired_diff_ann_pp,PROMOTE
+FREQ_M,M,-0.12109260305700686,-4.244834050452839,-7.975392477367893,False,False,False,True,False,False,False,False,0.097,-4.243346867234799,False
+FREQ_2W,2W,-0.08089658745380435,-3.9582303366403115,-1.0315264412662284,False,False,False,False,False,False,False,False,0.04,-4.3446970568206424,False
+FREQ_W,W,-0.11318023633541596,-4.951263488355573,-1.1339690558772597,False,False,False,True,False,False,False,False,0.065,-5.377772026041165,False
+FREQ_D,D,-0.16238520922355876,-5.844321632704208,-4.737583206847351,False,False,False,False,False,False,False,False,0.0155,-6.069574450651944,False

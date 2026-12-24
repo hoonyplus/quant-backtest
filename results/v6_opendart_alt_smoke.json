@@ -1,0 +1,224 @@
+{
+  "n_calls": 102,
+  "test_codes": [
+    "105560",
+    "055550",
+    "000810",
+    "024110",
+    "006800",
+    "029780"
+  ],
+  "test_years": [
+    2015,
+    2020,
+    2022,
+    2023
+  ],
+  "test_reports": [
+    "11011"
+  ],
+  "status_counts_all": {
+    "013": 74,
+    "000": 26
+  },
+  "status_counts_financial_only": {
+    "013": 74,
+    "000": 24
+  },
+  "financial_codes_with_000_by_year": {
+    "2023": 6
+  },
+  "nonfinancial_control_005930_2020": [
+    {
+      "code": "005930",
+      "year": 2020,
+      "endpoint": "fnlttSinglAcntAll.json",
+      "fs_div": "CFS",
+      "status": "000",
+      "n_rows": 209,
+      "key_accounts": [
+        "당기순이익",
+        "당기순이익(손실)",
+        "부채총계",
+        "수익(매출액)",
+        "영업이익",
+        "자본금",
+        "자본총계",
+        "자산총계"
+      ]
+    },
+    {
+      "code": "005930",
+      "year": 2020,
+      "endpoint": "fnlttSinglAcnt.json",
+      "fs_div": "CFS",
+      "status": "000",
+      "n_rows": 28,
+      "key_accounts": [
+        "당기순이익(손실)",
+        "매출액",
+        "부채총계",
+        "영업이익",
+        "이익잉여금",
+        "자본금",
+        "자본총계",
+        "자산총계"
+      ]
+    }
+  ],
+  "financial_2023_sample": [
+    {
+      "code": "105560",
+      "name": "KB금융",
+      "status": "000",
+      "n_rows": 425,
+      "sj_div": [
+        "BS",
+        "CF",
+        "CIS",
+        "SCE"
+      ],
+      "key_accounts": [
+        "당기순이익",
+        "부채총계",
+        "영업이익",
+        "이익잉여금",
+        "자본금",
+        "자본총계",
+        "자산총계"
+      ],
+      "rcept_no_sample": "20240326000894"
+    },
+    {
+      "code": "055550",
+      "name": "신한지주",
+      "status": "000",
+      "n_rows": 483,
+      "sj_div": [
+        "BS",
+        "CF",
+        "CIS",
+        "SCE"
+      ],
+      "key_accounts": [
+        "당기순이익",
+        "부채총계",
+        "영업이익",
+        "이익잉여금",
+        "자본금",
+        "자본총계",
+        "자산총계"
+      ],
+      "rcept_no_sample": "20240502000081"
+    },
+    {
+      "code": "000810",
+      "name": "삼성화재해상보험",
+      "status": "000",
+      "n_rows": 307,
+      "sj_div": [
+        "BS",
+        "CF",
+        "CIS",
+        "SCE"
+      ],
+      "key_accounts": [
+        "부채총계",
+        "영업이익",
+        "자본금",
+        "자본총계",
+        "자산총계"
+      ],
+      "rcept_no_sample": "20240429000782"
+    },
+    {
+      "code": "024110",
+      "name": "기업은행",
+      "status": "000",
+      "n_rows": 395,
+      "sj_div": [
+        "BS",
+        "CF",
+        "CIS",
+        "SCE"
+      ],
+      "key_accounts": [
+        "부채총계",
+        "영업이익",
+        "이익잉여금",
+        "자본금",
+        "자본총계",
+        "자산총계"
+      ],
+      "rcept_no_sample": "20240430000630"
+    },
+    {
+      "code": "006800",
+      "name": "미래에셋증권",
+      "status": "000",
+      "n_rows": 275,
+      "sj_div": [
+        "BS",
+        "CF",
+        "CIS",
+        "SCE"
+      ],
+      "key_accounts": [
+        "당기순이익(손실)",
+        "부채총계",
+        "영업수익",
+        "영업이익",
+        "이익잉여금",
+        "자본금",
+        "자본총계",
+        "자산총계"
+      ],
+      "rcept_no_sample": "20240318000604"
+    },
+    {
+      "code": "029780",
+      "name": "삼성카드",
+      "status": "000",
+      "n_rows": 205,
+      "sj_div": [
+        "BS",
+        "CF",
+        "CIS",
+        "SCE"
+      ],
+      "key_accounts": [
+        "당기순이익",
+        "부채총계",
+        "영업수익",
+        "영업이익",
+        "이익잉여금",
+        "자본금",
+        "자본총계",
+        "자산총계"
+      ],
+      "rcept_no_sample": "20240312000868"
+    }
+  ],
+  "fin_1q_2020": [
+    {
+      "code": "105560",
+      "year": 2020,
+      "endpoint": "fnlttSinglAcntAll.json",
+      "status": "013"
+    },
+    {
+      "code": "000810",
+      "year": 2020,
+      "endpoint": "fnlttSinglAcntAll.json",
+      "status": "013"
+    }
+  ],
+  "xbrl_probe_105560_2020": {
+    "rcept_no": "20210427000533",
+    "report_nm": "[기재정정]사업보고서 (2020.12)",
+    "rcept_dt": "20210427",
+    "status": "014",
+    "message": "파일이 존재하지 않습니다."
+  },
+  "elapsed_s": 97.4
+}
