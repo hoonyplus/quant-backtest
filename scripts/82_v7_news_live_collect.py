@@ -168,6 +168,35 @@ def compute_last_ts_advance(last_ts: str, ordered_results: list[tuple[str, bool]
     return cur, failed
 
 
+def ts_ok_for(ts: str, kinds: list[str], parsed_ok: set, parse_failed_ts: set) -> bool:
+    """그 ts의 모든 kind가 다운로드·파싱 성공했을 때만 True.
+
+    파싱 실패는 parsed_ok에 없고 parse_failed_ts에 들어가므로, 한쪽 kind만 성공한 ts가
+    성공으로 뒤집히지 않는다(2026-12-24 재리뷰 P0 반영).
+    """
+    if not kinds or ts in parse_failed_ts:
+        return False
+    return all((ts, k) in parsed_ok for k in kinds)
+
+
+def permanent_missing_ts(ts: str, dl_errs: list, now_utc: dt.datetime, grace_hours: float) -> bool:
+    """그 ts가 영구 결손(404)으로 확정됐는지: 404가 있고 다른 종류 오류가 없으며 유예시간을 지났을 때.
+
+    최근 ts의 404는 아직 GDELT에 안 올라온 것일 수 있어 유예시간 전에는 대기한다.
+    """
+    errs = [e for e in dl_errs if e]
+    if not errs:
+        return False
+    if not all(re.search(r"404", str(e)) for e in errs):
+        return False
+    try:
+        t = dt.datetime.strptime(ts, "%Y%m%d%H%M%S")
+    except ValueError:
+        return False
+    age_h = (now_utc - t).total_seconds() / 3600.0
+    return age_h > grace_hours
+
+
 def collect_gdelt(args, log):
     bf = load_backfill_module()
     os.makedirs(os.path.join(CACHE, "backfill"), exist_ok=True)
@@ -203,6 +232,7 @@ def collect_gdelt(args, log):
     n_files = 0
     n_rows = 0
     ts_ok: dict[str, bool] = {}
+    missing_ts: dict[str, dict] = {}
     for day, lst in sorted(by_d.items()):
         # 1) 다운로드 — 파일별 (ts, kind, path, err)
         dl_results = []
@@ -215,11 +245,14 @@ def collect_gdelt(args, log):
                 except Exception as e:  # noqa: BLE001
                     p, size, err = "", 0, str(e)
                 if err or size == 0:
-                    log(f"[gdelt] download error {ts} {kind}: {err}")
-                dl_results.append((ts, kind, p, err if (err or size == 0) else None))
+                    log(f"[gdelt] download error {ts} {kind}: {err or 'empty file'}")
+                dlerr = err if err else ("empty file" if size == 0 else None)
+                dl_results.append((ts, kind, p, dlerr))
         # 2) 파싱 — ts별로 모든 kind가 성공해야 그 ts를 성공으로 간주
         rows = []
         day_mentions = []
+        parsed_ok = set()
+        parse_failed_ts = set()
         for ts, kind, p, err in dl_results:
             if err:
                 ts_ok[ts] = False
@@ -228,6 +261,7 @@ def collect_gdelt(args, log):
             if perr:
                 log(f"[gdelt] parse error {os.path.basename(p)}: {perr}")
                 ts_ok[ts] = False
+                parse_failed_ts.add(ts)
                 try:
                     os.remove(p)     # 깨진 파일은 지워 다음 실행에서 다시 받게
                 except OSError:
@@ -235,17 +269,27 @@ def collect_gdelt(args, log):
                 continue
             rows.extend(rr)
             day_mentions.append(ts)
+            parsed_ok.add((ts, kind))
             n_files += 1
             try:
                 os.remove(p)
             except OSError:
                 pass
-        # ts별 성공 판정: 그 ts에 속한 모든 파일이 오류 없이 파싱됐을 때만 True
+        # ts별 성공 판정: 다운로드 + 파싱 모두 성공한 kind만 parsed_ok에 있다
         by_ts = defaultdict(list)
         for ts, kind, p, err in dl_results:
             by_ts[ts].append((kind, err))
         for ts, items in by_ts.items():
-            ts_ok[ts] = all(e is None for _, e in items) and ts in day_mentions
+            kinds = [k for k, _ in items]
+            ok = ts_ok_for(ts, kinds, parsed_ok, parse_failed_ts)
+            # 404 영구 결손(유예시간 경과): 전진은 하되 결측으로 기록( 라이브 전체가 멈추지 않게)
+            if not ok and permanent_missing_ts(ts, [e for _, e in items], now_utc,
+                                              getattr(args, "gdelt_404_grace_h", 24.0)):
+                missing_kinds = [k for k, e in items if e and re.search(r"404", str(e))]
+                missing_ts[ts] = {"day": day, "missing_kinds": missing_kinds}
+                ok = True
+                log(f"[gdelt] permanent 404 ts={ts} missing={missing_kinds} -> skipped/marked missing")
+            ts_ok[ts] = ok
         # 3) 그날 mentions 병합(키 멱등) 후 counts를 mentions에서 재계산해 덮어쓴다(멱등)
         mpath = os.path.join(LIVE, "mentions", f"{day}.parquet")
         cpath = os.path.join(LIVE, "counts", f"{day}.parquet")
@@ -262,11 +306,17 @@ def collect_gdelt(args, log):
     new_last, failed_ts = compute_last_ts_advance(last_ts, ordered)
     state["last_ts"] = new_last
     state["last_failed_ts"] = failed_ts
+    if missing_ts:
+        st_missing = state.get("missing_ts", {})
+        st_missing.update(missing_ts)
+        state["missing_ts"] = st_missing
     state["updated"] = now_kst().isoformat(timespec="seconds")
     bf._atomic_write_json(state_p, state)
-    log(f"[gdelt] files={n_files} mention_rows={n_rows} last_ts={new_last} failed_ts={failed_ts}")
+    log(f"[gdelt] files={n_files} mention_rows={n_rows} last_ts={new_last} failed_ts={failed_ts} "
+        f"missing_ts={len(missing_ts)}")
     return {"gdelt_files": n_files, "gdelt_mentions": n_rows,
-            "gdelt_last_ts": new_last, "gdelt_failed_ts": failed_ts}
+            "gdelt_last_ts": new_last, "gdelt_failed_ts": failed_ts,
+            "gdelt_missing_ts": len(missing_ts)}
 
 
 # ---------------------------------------------------------------- Google News RSS
@@ -524,6 +574,8 @@ def main():
                     help="DataLab 수집 날짜(YYYYMMDD). 기본 전일(T-1 확정값)")
     ap.add_argument("--gdelt-hours", type=int, default=26)
     ap.add_argument("--gdelt-lag-min", type=int, default=20)
+    ap.add_argument("--gdelt-404-grace-h", type=float, default=24.0,
+                    help="라이브 GDELT 파일 404를 영구 결손으로 확정하기까지 유예(시간). 그 전에는 last_ts를 멈추고 재시도")
     ap.add_argument("--dl-workers", type=int, default=12)
     ap.add_argument("--rss-max-stocks", type=int, default=200)
     ap.add_argument("--rss-sleep", type=float, default=0.6)

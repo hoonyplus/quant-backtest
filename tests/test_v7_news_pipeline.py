@@ -133,6 +133,60 @@ def test_blocked_words():
     assert BF._en_alias_usable("SAMSUNG ELECTRONICS")
 
 
+def test_shared_alias_multi_code():
+    # 같은 별칭을 공유하는 복수 종목(예: OCI홀딩스/OCI)은 같은 span에서 둘 다 기록돼야 한다(재리뷰 P0-2)
+    am = {
+        "456040": {"kr": ["OCI홀딩스", "OCI"], "en": ["OCI"], "name": "OCI홀딩스"},
+        "010060": {"kr": ["OCI홀딩스", "OCI"], "en": ["OCI"], "name": "OCI"},
+    }
+    m = BF.Matcher(am)
+    res = m.match_line("OCI announced a merger", "eng")
+    assert set(res) == {"456040", "010060"}, res
+    res2 = m.match_line("OCI홀딩스 실적 발표", "kor")
+    assert set(res2) == {"456040", "010060"}, res2
+    res3 = m.match_line("OCI 실적 발표", "kor")
+    assert set(res3) == {"456040", "010060"}, res3
+    # 겹치는 다른 span은 여전히 긴 별칭 우선
+    m2 = BF.Matcher({
+        "A": {"kr": [], "en": ["SAMSUNG ELECTRONICS"], "name": "A"},
+        "B": {"kr": [], "en": ["SAMSUNG"], "name": "B"},
+    })
+    r3 = m2.match_line("Samsung Electronics rose", "eng")
+    assert "A" in r3 and "B" not in r3, r3
+
+
+def test_korean_alias_only_in_kor_lang():
+    m = BF.Matcher(_test_alias_map())
+    assert "005930" in m.match_line("삼성전자 실적", "kor")
+    # srclc가 한국어가 아니면 본문에 한글이 섞여도 한국어 별칭을 매칭하지 않는다(재리뷰 P1)
+    assert "005930" not in m.match_line("삼성전자 실적", "fra")
+    assert "005930" not in m.match_line("삼성전자 실적", "eng")
+
+
+def test_live_ts_parse_failure_not_overwritten():
+    # 한쪽 kind(en) 파싱 실패, 다른 쪽(tr) 성공 → ts는 실패여야 한다(재리뷰 P0-1)
+    ts = "20261224041500"
+    parsed_ok = {(ts, "tr")}
+    assert LIVE.ts_ok_for(ts, ["en", "tr"], parsed_ok, {ts}) is False
+    # 파싱 실패 집합이 비어 있어도 en이 parsed_ok에 없으면 실패
+    assert LIVE.ts_ok_for(ts, ["en", "tr"], parsed_ok, set()) is False
+    # 둘 다 성공 → True
+    parsed_ok.update({(ts, "en")})
+    assert LIVE.ts_ok_for(ts, ["en", "tr"], parsed_ok, set()) is True
+
+
+def test_live_404_grace():
+    import datetime as _dt
+    ts = "20261224040000"
+    now = _dt.datetime(2026, 12, 25, 5, 0)
+    assert LIVE.permanent_missing_ts(ts, ["HTTP Error 404: Not Found"], now, 24.0) is True
+    assert LIVE.permanent_missing_ts(ts, ["HTTP Error 404: Not Found"], _dt.datetime(2026, 12, 24, 5, 0), 24.0) is False
+    assert LIVE.permanent_missing_ts(ts, ["HTTP Error 500"], now, 24.0) is False
+    assert LIVE.permanent_missing_ts(ts, [None], now, 24.0) is False
+    # 한쪽 kind만 404, 다른 쪽은 성공 다운로드여도 그 ts는 결국 불완전 → 유예 후 결손 처리
+    assert LIVE.permanent_missing_ts(ts, ["HTTP Error 404: Not Found", None], now, 24.0) is True
+
+
 # ---------------------------------------------------------------- (4) RSS
 def test_rss_query():
     q = LIVE.build_rss_query('"삼성전자"', "1d")
@@ -262,7 +316,9 @@ def test_alias_cache_if_present():
 def main():
     tests = [
         test_canon_url, test_aggregate_counts_url_distinct, test_korean_boundary, test_language_rules,
-        test_blocked_words, test_rss_query, test_last_ts_contiguous, test_datalab_norm_ratio,
+        test_blocked_words, test_shared_alias_multi_code, test_korean_alias_only_in_kor_lang,
+        test_live_ts_parse_failure_not_overwritten, test_live_404_grace,
+        test_rss_query, test_last_ts_contiguous, test_datalab_norm_ratio,
         test_process_day_parse_error_and_404, test_alias_cache_if_present,
     ]
     for t in tests:

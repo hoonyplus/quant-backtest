@@ -279,6 +279,20 @@ def _kr_tail_ok(rest: str) -> bool:
     return not is_hangul(rest[0])
 
 
+def _span_conflict(s: int, e: int, spans: list) -> bool:
+    """새 span(s,e)가 이미 채택된 span들과 '다른 구간끼리' 겹치면 True.
+
+    같은 span(같은 별칭을 공유하는 복수 종목, 예: OCI홀딩스/OCI)은 충돌로 보지 않아
+    모든 해당 코드가 기록되게 한다(2026-12-24 재리뷰 P0 반영).
+    """
+    for s2, e2 in spans:
+        if s == s2 and e == e2:
+            continue
+        if s < e2 and e > s2:
+            return True
+    return False
+
+
 class Matcher:
     tok_re = re.compile(r"[a-z0-9&]+")
 
@@ -329,7 +343,7 @@ class Matcher:
 
         lang: 번역판 srclc(예: kor, eng, cat...) 또는 영문판 'eng'.
         """
-        kor_row = (lang == "kor") or bool(is_korean_script(text))
+        kor_row = (lang == "kor")   # srclc만 신뢰(재리뷰 P1: 본문 한글 포함으로 비한국어 행에 한국어 별칭이 열리지 않게)
         matches: dict[str, str] = {}
         low = text.lower()
         toks = [(m.group(0), m.start(), m.end()) for m in self.tok_re.finditer(low)]
@@ -370,7 +384,7 @@ class Matcher:
         cands.sort(key=lambda x: (-(x[1] - x[0]), x[0]))
         taken = []
         for s, e, alias, c in cands:
-            if all(e <= s2 or s >= e2 for s2, e2 in taken):
+            if not _span_conflict(s, e, taken):
                 taken.append((s, e))
                 if c not in matches:
                     matches[c] = alias
@@ -763,7 +777,9 @@ def process_day(day: str, files: list, matcher: Matcher, args, logf):
     # 4) 원본 삭제 + 완료 마커(원자적)
     shutil.rmtree(tmp_day, ignore_errors=True)
     _atomic_write_json(done_marker, {
-        "day": day, "files": len(paths), "total_gkg_rows": total_rows, "ko_rows": ko_rows,
+        "day": day, "files": len(paths), "n_expected": len(files),
+        "coverage": round(len(paths) / len(files), 4) if files else 1.0,
+        "total_gkg_rows": total_rows, "ko_rows": ko_rows,
         "mention_rows": len(all_rows), "matched_codes": len(counts),
         "sample_hours": getattr(args, "sample_hours", ""), "schema_version": SCHEMA_VERSION,
     })
